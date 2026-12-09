@@ -309,9 +309,7 @@ function doTap() {
 let now = Date.now();
 
 // 1. If dem dey blocked for auto-click, no give TAP
-if (now < tapBlockedUntil) {
-let t = document.getElementById("tapLeft");
-if (t) { t.innerText = "Too fast! Wait 2 sec - auto-click blocked"; }
+document.getElementById("tapLeft").innerText = "Too fast! Wait 2 sec - auto-click blocked";
 return;
 }
 
