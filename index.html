@@ -173,6 +173,23 @@ let lastTapTime = 0;
 let fastTaps = 0;
 let tapBlockedUntil = 0;
 
+function getBal() {
+let b = parseInt(localStorage.getItem('tapcash_bal') || localStorage.getItem('tapcash_balance') || '0');
+return b;
+}
+function saveBal(b) {
+localStorage.setItem('tapcash_bal', b);
+localStorage.setItem('tapcash_balance', b);
+}
+function updateAll() {
+let bal = getBal();
+let usd = (bal / 2000).toFixed(2);
+if (document.getElementById("balTop")) document.getElementById("balTop").innerText = bal + " TAP";
+if (document.getElementById("balEarn")) document.getElementById("balEarn").innerText = bal + " TAP";
+if (document.getElementById("balWallet")) document.getElementById("balWallet").innerText = bal + " TAP";
+if (document.getElementById("usdTop")) document.getElementById("usdTop").innerText = "$" + usd;
+if (document.getElementById("usdWallet")) document.getElementById("usdWallet").innerText = "$" + usd;
+}
 function show(id, el) {
 document.querySelectorAll("#homePage,#earnPage,#arenaPage,#friendsPage,#walletPage").forEach(function(p){ p.classList.add("hidden"); });
 document.getElementById(id).classList.remove("hidden");
@@ -191,11 +208,9 @@ fastTaps = 0;
 alert("Auto-click detected! Blocked 2 sec. 1 tap = +1 only.");
 return;
 }
-let bal = parseInt(localStorage.getItem('tapcash_bal') || '0');
-bal = bal + 1;
-localStorage.setItem('tapcash_bal', bal);
-if (document.getElementById("balTop")) { document.getElementById("balTop").innerText = bal + " TAP"; }
-if (document.getElementById("usdTop")) { document.getElementById("usdTop").innerText = "$" + (bal / 2000).toFixed(2); }
+let bal = getBal() + 1;
+saveBal(bal);
+updateAll();
 let coin = document.querySelector(".coin");
 if (coin) {
 let pop = document.createElement("div");
@@ -205,17 +220,37 @@ coin.appendChild(pop);
 setTimeout(function(){ pop.remove(); }, 600);
 }
 }
-function checkin() { alert("Check-in claimed! +50 TAP"); }
+function checkin() {
+let today = new Date().toDateString();
+if (localStorage.getItem('tapcash_checkin') === today) {
+alert("You already claimed today!");
+return;
+}
+localStorage.setItem('tapcash_checkin', today);
+let bal = getBal() + 50;
+saveBal(bal);
+updateAll();
+let btn = document.getElementById("checkinBtn");
+if (btn) { btn.innerText = "Claimed Today ✅"; btn.disabled = true; }
+alert("Check-in claimed! +50 TAP");
+}
 function doSpin() { alert("Spin - coming soon"); }
 function playDice(n) { alert("Dice: you pick " + n); }
 function playSimpleGame(g) { alert(g + " - coming soon"); }
 function copyRef() { alert("Link copied"); }
 function withdraw(a) { alert("Withdraw $" + a); }
 function changeCountry() {}
+window.onload = function() {
+updateAll();
+let today = new Date().toDateString();
+if (localStorage.getItem('tapcash_checkin') === today) {
+let btn = document.getElementById("checkinBtn");
+if (btn) { btn.innerText = "Claimed Today ✅"; btn.disabled = true; }
+}
+};
 </script>
 </body>
 </html>
-<script>
 var CONFIG = {
   tapForOneDollar: 2000,
   tapPerAd: 5,
