@@ -346,19 +346,13 @@ if (document.getElementById("usdTop")) {
 document.getElementById("usdTop").innerText = "$" + (bal / 2000).toFixed(2);
 }
 
-// 5. Show +1 wey dey fly up
+// 5. Show +1 INSIDE circle, every tap new one
+let coin = document.querySelector(".coin");
 let pop = document.createElement("div");
+pop.className = "tap-pop";
 pop.innerText = "+1";
-pop.style.position = "fixed";
-pop.style.left = "50%";
-pop.style.top = "45%";
-pop.style.color = "#ffcc00";
-pop.style.fontSize = "28px";
-pop.style.fontWeight = "800";
-pop.style.zIndex = "9999";
-document.body.appendChild(pop);
+coin.appendChild(pop);
 setTimeout(function() { pop.remove(); }, 600);
-}
   function startTask(name, url){
   window.open(url, '_blank');
   completeAd(name);
