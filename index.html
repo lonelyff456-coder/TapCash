@@ -274,9 +274,62 @@ function show(id, el){
   document.querySelectorAll('.nav div').forEach(function(d){ d.classList.remove('active'); });
   if(el) el.classList.add('active');
 }
-function doTap(){
-  if(tapsLeft<=0){ alert('You have finished your taps for today. Come back tomorrow.'); return; }
-  tapsLeft--; add(0.1);
+let lastTapTime = 0;
+let fastTaps = 0;
+let tapBlockedUntil = 0;
+
+function doTap() {
+let now = Date.now();
+
+// 1. If dem dey blocked for auto-click, no give TAP
+if (now < tapBlockedUntil) {
+document.getElementById("tapLeft").innerText = "Too fast! Wait 2 sec - auto-click blocked";
+return;
+}
+
+// 2. Check speed - human no fit tap faster than 80ms
+let gap = now - lastTapTime;
+lastTapTime = now;
+
+if (gap < 80) {
+fastTaps = fastTaps + 1;
+} else {
+fastTaps = 0;
+}
+
+// 3. If dem do 10 fast taps for row = auto-click
+if (fastTaps >= 10) {
+tapBlockedUntil = now + 2000;
+fastTaps = 0;
+alert("Auto-click detected! You are blocked for 2 seconds. 1 tap = +1 TAP only.");
+return;
+}
+
+// 4. Normal human tap - 1 tap = +1 TAP
+let bal = parseInt(localStorage.getItem('tapcash_bal') || '0');
+bal = bal + 1;
+localStorage.setItem('tapcash_bal', bal);
+
+// Update top
+if (document.getElementById("balTop")) {
+document.getElementById("balTop").innerText = bal + " TAP";
+}
+if (document.getElementById("usdTop")) {
+document.getElementById("usdTop").innerText = "$" + (bal / 2000).toFixed(2);
+}
+
+// 5. Show +1 wey dey fly up
+let pop = document.createElement("div");
+pop.innerText = "+1";
+pop.style.position = "fixed";
+pop.style.left = "50%";
+pop.style.top = "45%";
+pop.style.color = "#ffcc00";
+pop.style.fontSize = "28px";
+pop.style.fontWeight = "800";
+pop.style.zIndex = "9999";
+document.body.appendChild(pop);
+setTimeout(function() { pop.remove(); }, 600);
 }
   function startTask(name, url){
   window.open(url, '_blank');
