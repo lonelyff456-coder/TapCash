@@ -87,12 +87,28 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #333;ba
 </head>
 <body>
 <div id="homePage">
-  <div class="top"><div style="font-weight:800">TAPCASH ARENA</div><div class="balance" id="balTop">0 TAP</div><div class="usd" id="usdTop">$0.00</div><div class="sub" id="todayTop">+0 TAP today</div></div>
-  <div class="coin" onclick="doTap()">TAP</div>
-  <div style="text-align:center" id="tapLeft">500 taps left today</div>
-  <div class="box"><b>🎁 Daily Check-in</b><p class="small" id="checkinText">Claim your daily reward.</p><button class="btn" id="checkinBtn" onclick="checkin()">Claim Check-in</button></div>
-  <div class="box"><b>✅ Daily Progress</b><p class="small">Complete your tasks today to keep earning.</p><div class="progress"><div id="dailyTaskBar"></div></div>
-  <div class="box"><b>🏆 Top Earners</b><p class="small">Top 10 for the week will share $10. No. 1 = $3, No. 2 = $2.</p></div>
+<div class="top" style="background:linear-gradient(180deg,#ffcc00,#ff9900);color:black;border-radius:0 0 20px 20px;padding:15px">
+<div style="font-weight:800">TAPCASH ARENA</div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+<img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100" style="width:45px;height:45px;border-radius:50%;object-fit:cover;border:2px solid white">
+<div style="text-align:left">
+<div class="balance" id="balTop">0 TAP</div>
+<div class="usd" id="usdTop">$0.00</div>
+<div class="sub" id="todayTop">+0 TAP today</div>
+</div>
+</div>
+<p style="font-size:12px;margin:5px 0 0">1,000 TAP = $0.50 Forever • Level 1</p>
+</div>
+
+<div class="coin" onclick="doTap()" style="width:160px;height:160px;background:radial-gradient(circle,#ffe600,#ffaa00);border:6px solid #fff;box-shadow:0 0 30px #ffcc00;font-size:32px;display:flex;align-items:center;justify-content:center;margin:15px auto;border-radius:50%;cursor:pointer">TAP 🪙</div>
+
+<div style="text-align:center" id="tapLeft">500 taps left today</div>
+
+<div class="box"><b>🎁 Daily Check-in</b><p class="small" id="checkinText">Claim your daily reward.</p><button class="btn" id="checkinBtn" onclick="checkin()">Claim Check-in</button></div>
+
+<div class="box"><b>✅ Daily Progress</b><p class="small">Complete your tasks today to keep earning.</p><div class="progress"><div id="dailyTaskBar"></div></div></div>
+
+<div class="box"><b>🏆 Top Earners</b><p class="small">Top 10 for the week will share $10. No. 1 = $3, No. 2 = $2.</p></div>
 </div>
 </div>
 <div id="earnPage" class="hidden">
