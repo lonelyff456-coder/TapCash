@@ -7,46 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12265858' data-sdk='show_12265858'></script>
 <style>
-  .home-top {
-background: linear-gradient(180deg, #ffcc00, #ff9900);
-color: black;
-padding: 15px;
-border-radius: 0 0 20px 20px;
-}
-.balance-box {
-background: black;
-color: white;
-padding: 12px;
-border-radius: 15px;
-margin: 10px;
-}
-.big-coin {
-width: 160px;
-height: 160px;
-background: radial-gradient(circle, #ffe600, #ffaa00);
-border-radius: 50%;
-border: 6px solid #fff;
-font-size: 60px;
-display: flex;
-align-items: center;
-justify-content: center;
-margin: 15px auto;
-box-shadow: 0 0 30px #ffcc00;
-cursor: pointer;
-}
-.big-coin:active {
-transform: scale(0.92);
-}
-.tap-btn {
-background: #ffcc00;
-color: black;
-padding: 12px;
-border-radius: 12px;
-font-weight: bold;
-width: 90%;
-border: 0;
-}
-.card2 {
+   {
 background: #222;
 margin: 10px;
 padding: 12px;
@@ -207,6 +168,53 @@ color: white !important;
   <div onclick="show('friendsPage',this)">👥<br>Friends</div>
   <div onclick="show('walletPage',this)">💰<br>Wallet</div>
     </div>
+  <script>
+let lastTapTime = 0;
+let fastTaps = 0;
+let tapBlockedUntil = 0;
+
+function show(id, el) {
+document.querySelectorAll("#homePage,#earnPage,#arenaPage,#friendsPage,#walletPage").forEach(function(p){ p.classList.add("hidden"); });
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll(".nav div").forEach(function(n){ n.classList.remove("active"); });
+if (el) { el.classList.add("active"); }
+}
+function doTap() {
+let now = Date.now();
+if (now < tapBlockedUntil) { return; }
+let gap = now - lastTapTime;
+lastTapTime = now;
+if (gap < 80) { fastTaps = fastTaps + 1; } else { fastTaps = 0; }
+if (fastTaps >= 10) {
+tapBlockedUntil = now + 2000;
+fastTaps = 0;
+alert("Auto-click detected! Blocked 2 sec. 1 tap = +1 only.");
+return;
+}
+let bal = parseInt(localStorage.getItem('tapcash_bal') || '0');
+bal = bal + 1;
+localStorage.setItem('tapcash_bal', bal);
+if (document.getElementById("balTop")) { document.getElementById("balTop").innerText = bal + " TAP"; }
+if (document.getElementById("usdTop")) { document.getElementById("usdTop").innerText = "$" + (bal / 2000).toFixed(2); }
+let coin = document.querySelector(".coin");
+if (coin) {
+let pop = document.createElement("div");
+pop.className = "tap-pop";
+pop.innerText = "+1";
+coin.appendChild(pop);
+setTimeout(function(){ pop.remove(); }, 600);
+}
+}
+function checkin() { alert("Check-in claimed! +50 TAP"); }
+function doSpin() { alert("Spin - coming soon"); }
+function playDice(n) { alert("Dice: you pick " + n); }
+function playSimpleGame(g) { alert(g + " - coming soon"); }
+function copyRef() { alert("Link copied"); }
+function withdraw(a) { alert("Withdraw $" + a); }
+function changeCountry() {}
+</script>
+</body>
+</html>
 <script>
 var CONFIG = {
   tapForOneDollar: 2000,
