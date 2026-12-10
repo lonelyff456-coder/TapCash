@@ -7,15 +7,6 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12265858' data-sdk='show_12265858'></script>
 <style>
-   {
-background: #222;
-margin: 10px;
-padding: 12px;
-border-radius: 15px;
-display: flex;
-justify-content: space-between;
-align-items: center;
-}
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0a0a0a;color:#fff;padding-bottom:80px}
 .top{padding:16px;text-align:center}
@@ -44,34 +35,13 @@ input,select{width:100%;padding:12px;border-radius:12px;border:1px solid #333;ba
 .progress div{background:#22c55e;height:100%;width:0%}
 .game-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .game-card{background:#222;padding:14px;border-radius:14px;text-align:center;cursor:pointer}
-   body {
-background: #ffffff !important;
-color: #111111 !important;
-}
-.top {
-background: #00a651 !important;
-color: white !important;
-}
-.top .balance, .top .usd, .top .sub {
-color: white !important;
-}
-.coin {
-background: radial-gradient(circle, #ffffff 0%, #00a651 60%, #007a3d 100%) !important;
-color: black !important;
-border: 6px solid white !important;
-box-shadow: 0 0 0 4px #00a651, 0 0 25px #00a651 !important;
-}
-.box {
-background: #f2f2f2 !important;
-color: #111111 !important;
-border: 1px solid #00a651 !important;
-}
-.nav {
-background: #00a651 !important;
-}
-.nav div {
-color: white !important;
-}
+body{background:#ffffff !important;color:#111111 !important}
+.top{background:#00a651 !important;color:white !important}
+.top .balance,.top .usd,.top .sub{color:white !important}
+.coin{background:radial-gradient(circle,#ffffff 0%,#00a651 60%,#007a3d 100%) !important;color:black !important;border:6px solid white !important;box-shadow:0 0 0 4px #00a651,0 0 25px #00a651 !important}
+.box{background:#f2f2f2 !important;color:#111111 !important;border:1px solid #00a651 !important}
+.nav{background:#00a651 !important}
+.nav div{color:white !important}
 </style>
 </head>
 <body>
@@ -86,88 +56,83 @@ color: white !important;
 <div class="sub" id="todayTop">+0 TAP today</div>
 </div>
 </div>
-
+</div>
 <div class="coin" onclick="doTap()" style="width:160px;height:160px;background:radial-gradient(circle,#ffe600,#ffaa00);border:6px solid #fff;box-shadow:0 0 30px #ffcc00;font-size:32px;display:flex;align-items:center;justify-content:center;margin:15px auto;border-radius:50%;cursor:pointer">TAP 🪙</div>
-
-
 <div class="box"><b>🎁 Daily Check-in</b><p class="small" id="checkinText">Claim your daily reward.</p><button class="btn" id="checkinBtn" onclick="checkin()">Claim Check-in</button></div>
-
 <div class="box"><b>✅ Daily Progress</b><p class="small">Complete your tasks today to keep earning.</p><div class="progress"><div id="dailyTaskBar"></div></div></div>
-
 <div class="box"><b>🏆 Top Earners</b><p class="small">Top 10 for the week will share $10. No. 1 = $3, No. 2 = $2.</p></div>
 </div>
-</div>
 <div id="earnPage" class="hidden">
-  <div class="top"><div style="font-weight:800">EARN CENTER</div><div class="balance" id="balEarn">0 TAP</div><div class="sub" id="todayEarn">+0 TAP today</div></div>
-  <div id="adCards"></div>
-  <div class="box"><b>🎡 Free Spin</b><p class="small" id="spinInfo">1st Spin FREE. Next spins = Watch 1 Ad to Spin.</p><button class="btn" onclick="doSpin()">SPIN NOW</button><p class="small" id="spinResult"></p></div>
-  <div class="box"><b>🧩 Daily Quiz</b>
-    <p class="small">Choose your country. Your choice will be saved. You can change it anytime.</p>
-    <select id="quizCountry" onchange="changeCountry()">
-      <option value="Nigeria">Nigeria</option>
-      <option value="Ghana">Ghana</option>
-      <option value="Kenya">Kenya</option>
-      <option value="South Africa">South Africa</option>
-      <option value="Cameroon">Cameroon</option>
-      <option value="Uganda">Uganda</option>
-      <option value="India">India</option>
-      <option value="Pakistan">Pakistan</option>
-      <option value="Bangladesh">Bangladesh</option>
-      <option value="Philippines">Philippines</option>
-      <option value="Indonesia">Indonesia</option>
-      <option value="USA">USA</option>
-      <option value="UK">UK</option>
-      <option value="Brazil">Brazil</option>
-    </select>
-    <p class="small" id="quizQ" style="margin-top:12px;color:#fff;font-size:15px">Loading question...</p>
-    <div id="quizOptions"></div>
-    <p class="small" id="quizResult"></p>
-  </div>
+<div class="top"><div style="font-weight:800">EARN CENTER</div><div class="balance" id="balEarn">0 TAP</div><div class="sub" id="todayEarn">+0 TAP today</div></div>
+<div id="adCards"></div>
+<div class="box"><b>🎡 Free Spin</b><p class="small" id="spinInfo">1st Spin FREE. Next spins = Watch 1 Ad to Spin.</p><button class="btn" onclick="doSpin()">SPIN NOW</button><p class="small" id="spinResult"></p></div>
+<div class="box"><b>🧩 Daily Quiz</b>
+<p class="small">Choose your country. Your choice will be saved. You can change it anytime.</p>
+<select id="quizCountry" onchange="changeCountry()">
+<option value="Nigeria">Nigeria</option>
+<option value="Ghana">Ghana</option>
+<option value="Kenya">Kenya</option>
+<option value="South Africa">South Africa</option>
+<option value="Cameroon">Cameroon</option>
+<option value="Uganda">Uganda</option>
+<option value="India">India</option>
+<option value="Pakistan">Pakistan</option>
+<option value="Bangladesh">Bangladesh</option>
+<option value="Philippines">Philippines</option>
+<option value="Indonesia">Indonesia</option>
+<option value="USA">USA</option>
+<option value="UK">UK</option>
+<option value="Brazil">Brazil</option>
+</select>
+<p class="small" id="quizQ" style="margin-top:12px;color:#fff;font-size:15px">Loading question...</p>
+<div id="quizOptions"></div>
+<p class="small" id="quizResult"></p>
+</div>
 </div>
 <div id="arenaPage" class="hidden">
-  <div class="top"><h2>ARENA</h2><p class="small" id="arenaPlaysText">8 plays per day</p></div>
-  <div class="box"><b>🎲 Lucky Dice</b><p class="small">Pick 1-6. Correct = win +10 TAP!</p>
-  <div style="display:flex;gap:8px;margin-top:12px">
-    <button class="btn btn-secondary" onclick="playDice(1)">1</button>
-    <button class="btn btn-secondary" onclick="playDice(2)">2</button>
-    <button class="btn btn-secondary" onclick="playDice(3)">3</button>
-    <button class="btn btn-secondary" onclick="playDice(4)">4</button>
-    <button class="btn btn-secondary" onclick="playDice(5)">5</button>
-    <button class="btn btn-secondary" onclick="playDice(6)">6</button>
-  </div>
-  <p class="small" id="diceResult"></p></div>
-  <div class="box"><b>🎮 More Games</b><div class="game-grid">
-    <div class="game-card" onclick="playSimpleGame('Tap Rush')">⚡<br>Tap Rush</div>
-    <div class="game-card" onclick="playSimpleGame('Word Search')">🔤<br>Word Search</div>
-    <div class="game-card" onclick="playSimpleGame('Tic-Tac-Toe')">❌⭕<br>Tic-Tac-Toe</div>
-    <div class="game-card" onclick="playSimpleGame('Space Dodger')">🚀<br>Space Dodger</div>
-  </div><p class="small" id="gameResult"></p></div>
+<div class="top"><h2>ARENA</h2><p class="small" id="arenaPlaysText">8 plays per day</p></div>
+<div class="box"><b>🎲 Lucky Dice</b><p class="small">Pick 1-6. Correct = win +10 TAP!</p>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="btn btn-secondary" onclick="playDice(1)">1</button>
+<button class="btn btn-secondary" onclick="playDice(2)">2</button>
+<button class="btn btn-secondary" onclick="playDice(3)">3</button>
+<button class="btn btn-secondary" onclick="playDice(4)">4</button>
+<button class="btn btn-secondary" onclick="playDice(5)">5</button>
+<button class="btn btn-secondary" onclick="playDice(6)">6</button>
+</div>
+<p class="small" id="diceResult"></p></div>
+<div class="box"><b>🎮 More Games</b><div class="game-grid">
+<div class="game-card" onclick="playSimpleGame('Tap Rush')">⚡<br>Tap Rush</div>
+<div class="game-card" onclick="playSimpleGame('Word Search')">🔤<br>Word Search</div>
+<div class="game-card" onclick="playSimpleGame('Tic-Tac-Toe')">❌⭕<br>Tic-Tac-Toe</div>
+<div class="game-card" onclick="playSimpleGame('Space Dodger')">🚀<br>Space Dodger</div>
+</div><p class="small" id="gameResult"></p></div>
 </div>
 <div id="friendsPage" class="hidden">
-  <div class="top"><h2>FRIENDS</h2><p class="small">Invite friends and earn 20% of what they earn, forever.</p></div>
-  <div class="box"><b>Your Link</b><input id="refLink" readonly value="https://t.me/tapcash_arena_game_bot?start=YOUR_ID"><button class="btn" onclick="copyRef()">Copy Invite Link</button></div>
-  <div class="box"><b>Referral Earnings</b><p class="small" id="refInfo">You have earned 0 TAP from referrals.</p></div>
+<div class="top"><h2>FRIENDS</h2><p class="small">Invite friends and earn 20% of what they earn, forever.</p></div>
+<div class="box"><b>Your Link</b><input id="refLink" readonly value="https://t.me/tapcash_arena_game_bot?start=YOUR_ID"><button class="btn" onclick="copyRef()">Copy Invite Link</button></div>
+<div class="box"><b>Referral Earnings</b><p class="small" id="refInfo">You have earned 0 TAP from referrals.</p></div>
 </div>
 <div id="walletPage" class="hidden">
-  <div class="top"><h2>WALLET</h2><div class="balance" id="balWallet">0 TAP</div><div class="usd" id="usdWallet">$0.00</div></div>
-  <div class="box"><b>Withdraw</b><p class="small">USDT (BEP20) on BNB Smart Chain only.</p>
-  <input id="walletAddr" placeholder="Your USDT BEP20 address (starts with 0x)">
-  <div style="display:flex;gap:8px;margin-top:10px">
-    <button class="btn" onclick="withdraw(1)">Withdraw $1</button>
-    <button class="btn" onclick="withdraw(2)">Withdraw $2</button>
-    <button class="btn" onclick="withdraw(3)">Withdraw $3</button>
-  </div>
-  <p class="small" id="wdMsg"></p>
-  <p class="small">Daily limit: $3 per day.</p></div>
-  <div class="box"><b>📜 Payout Proofs</b><p class="small">po*** - $1.00 - 14 Nov 2026<br>jo*** - $1.00 - 14 Nov 2026</p></div>
+<div class="top"><h2>WALLET</h2><div class="balance" id="balWallet">0 TAP</div><div class="usd" id="usdWallet">$0.00</div></div>
+<div class="box"><b>Withdraw</b><p class="small">USDT (BEP20) on BNB Smart Chain only.</p>
+<input id="walletAddr" placeholder="Your USDT BEP20 address (starts with 0x)">
+<div style="display:flex;gap:8px;margin-top:10px">
+<button class="btn" onclick="withdraw(1)">Withdraw $1</button>
+<button class="btn" onclick="withdraw(2)">Withdraw $2</button>
+<button class="btn" onclick="withdraw(3)">Withdraw $3</button>
+</div>
+<p class="small" id="wdMsg"></p>
+<p class="small">Daily limit: $3 per day.</p></div>
+<div class="box"><b>📜 Payout Proofs</b><p class="small">po*** - $1.00 - 14 Nov 2026<br>jo*** - $1.00 - 14 Nov 2026</p></div>
 </div>
 <div class="nav">
-  <div onclick="show('homePage',this)" class="active">🏠<br>Home</div>
-  <div onclick="show('earnPage',this)">🎁<br>Earn</div>
-  <div onclick="show('arenaPage',this)">🏟️<br>Arena</div>
-  <div onclick="show('friendsPage',this)">👥<br>Friends</div>
-  <div onclick="show('walletPage',this)">💰<br>Wallet</div>
-    </div>
+<div onclick="show('homePage',this)" class="active">🏠<br>Home</div>
+<div onclick="show('earnPage',this)">🎁<br>Earn</div>
+<div onclick="show('arenaPage',this)">🏟️<br>Arena</div>
+<div onclick="show('friendsPage',this)">👥<br>Friends</div>
+<div onclick="show('walletPage',this)">💰<br>Wallet</div>
+</div>
 <script>
    alert("SCRIPT IS RUNNING");
 let lastTapTime = 0;
