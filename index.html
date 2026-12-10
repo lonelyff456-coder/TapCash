@@ -376,76 +376,48 @@ function show(id, el){
   document.querySelectorAll('.nav div').forEach(function(d){ d.classList.remove('active'); });
   if(el) el.classList.add('active');
 }
+
 let lastTapTime = 0;
 let fastTaps = 0;
 let tapBlockedUntil = 0;
 
 function doTap() {
-let now = Date.now();
-
-// 1. If dem dey blocked for auto-click, no give TAP
-let t = document.getElementById("tapLeft");
-if (t) { t.innerText = "Too fast! Wait 2 sec - auto-click blocked"; }
-return;
+  let now = Date.now();
+  if(now < tapBlockedUntil){
+    let t = document.getElementById("tapLeft");
+    if(t) t.innerText = "Too fast! Wait 2 sec - auto-click blocked";
+    return;
+  }
+  let gap = now - lastTapTime;
+  lastTapTime = now;
+  if(gap < 80){ fastTaps = fastTaps + 1; } else { fastTaps = 0; }
+  if(fastTaps >= 10){
+    tapBlockedUntil = now + 2000;
+    fastTaps = 0;
+    alert("Auto-click detected! You are blocked for 2 seconds. 1 tap = +1 TAP only.");
+    return;
+  }
+  if(tapsLeft <= 0){
+    alert("No taps left today! Come back tomorrow.");
+    return;
+  }
+  tapsLeft = tapsLeft - 1;
+  add(1);
+  let coin = document.querySelector(".coin");
+  if(coin){
+    let pop = document.createElement("div");
+    pop.className = "tap-pop";
+    pop.innerText = "+1";
+    coin.appendChild(pop);
+    setTimeout(function(){ pop.remove(); }, 600);
+  }
 }
 
-// 2. Check speed - human no fit tap faster than 80ms
-let gap = now - lastTapTime;
-lastTapTime = now;
-
-if (gap < 80) {
-fastTaps = fastTaps + 1;
-} else {
-fastTaps = 0;
-}
-
-// 3. If dem do 10 fast taps for row = auto-click
-if (fastTaps >= 10) {
-tapBlockedUntil = now + 2000;
-fastTaps = 0;
-alert("Auto-click detected! You are blocked for 2 seconds. 1 tap = +1 TAP only.");
-return;
-}
-
-// 4. Normal human tap - 1 tap = +1 TAP
-let bal = parseInt(localStorage.getItem('tapcash_bal') || '0');
-bal = bal + 1;
-localStorage.setItem('tapcash_bal', bal);
-
-// Update top
-if (document.getElementById("balTop")) {
-document.getElementById("balTop").innerText = bal + " TAP";
-}
-if (document.getElementById("usdTop")) {
-document.getElementById("usdTop").innerText = "$" + (bal / 2000).toFixed(2);
-}
-
-// 5. Show +1 INSIDE circle, every tap new one
-let coin = document.querySelector(".coin");
-let pop = document.createElement("div");
-pop.className = "tap-pop";
-pop.innerText = "+1";
-coin.appendChild(pop);
-setTimeout(function() { pop.remove(); }, 600);}
-  function startTask(name, url){
+function startTask(name, url){
   window.open(url, '_blank');
   completeAd(name);
-  }
+}
 
-// === Your real shortlinks ===
-const adsPlan = {
-  Monetag: 15,
-  Adsgram: 15,
-  GigaPub: 10,
-  Shortlinks: {
-    Shortlink1: 'https://shrinkme.click/aLAY',
-    Shortlink2: 'https://shrinkme.click/QuSLZg',
-    Shortlink3: 'https://shrinkme.click/rbJGVJC',
-    Shortlink4: 'https://shrinkme.click/yxEDeCk7'
-  }
-};
-
-// === Timer for Adsgram / OnClickA / Shortlink ===
 function startAdTimer(name){
   let seconds = 11;
   let el = document.getElementById('spinResult');
