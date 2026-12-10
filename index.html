@@ -169,6 +169,7 @@ color: white !important;
   <div onclick="show('walletPage',this)">💰<br>Wallet</div>
     </div>
 <script>
+   alert("SCRIPT IS RUNNING");
 let lastTapTime = 0;
 let fastTaps = 0;
 let tapBlockedUntil = 0;
@@ -376,10 +377,6 @@ function show(id, el){
   document.querySelectorAll('.nav div').forEach(function(d){ d.classList.remove('active'); });
   if(el) el.classList.add('active');
 }
-
-let lastTapTime = 0;
-let fastTaps = 0;
-let tapBlockedUntil = 0;
 
 function doTap() {
   let now = Date.now();
