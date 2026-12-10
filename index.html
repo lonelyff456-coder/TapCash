@@ -245,12 +245,7 @@ updateAll();
 let today = new Date().toDateString();
 if (localStorage.getItem('tapcash_checkin') === today) {
 let btn = document.getElementById("checkinBtn");
-if (btn) { btn.innerText = "Claimed Today ✅"; btn.disabled = true; }
-}
-};
-</script>
-</body>
-</html>
+
 var CONFIG = {
   tapForOneDollar: 2000,
   tapPerAd: 5,
