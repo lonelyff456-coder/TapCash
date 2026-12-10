@@ -309,8 +309,39 @@ function render(){
   var b=document.getElementById('checkinBtn');
   if(b){
     if(lastCheckin===today){ b.textContent='Claimed Today - Come Back Tomorrow'; b.disabled=true; b.style.background='#333'; }
-    else { b.textContent='Claim +'+nextReward+' TAP'; b.disabled=false; b.style.background='#2563eb'; }
-  }
+ function render(){
+  try{
+    var els = document.querySelectorAll('#balTop,#balEarn,#balWallet');
+    for(var i=0;i<els.length;i++){ els[i].textContent=bal.toFixed(0)+' TAP'; }
+    var usds = document.querySelectorAll('#usdTop,#usdWallet');
+    for(var j=0;j<usds.length;j++){ usds[j].textContent='$'+usdValue(bal).toFixed(2); }
+    var tods = document.querySelectorAll('#todayTop,#todayEarn');
+    for(var k=0;k<tods.length;k++){ tods[k].textContent='+'+todayEarn.toFixed(0)+' TAP today'; }
+
+    var tapLeftEl = document.getElementById('tapLeft');
+    if(tapLeftEl) tapLeftEl.textContent = tapsLeft+' taps left today';
+
+    var bar = document.getElementById('dailyTaskBar');
+    if(bar){
+      var pct = Math.min(100, (adsToday / CONFIG.totalAdsPerDay) * 100);
+      bar.style.width = pct + '%';
+    }
+
+    var refEl = document.getElementById('refInfo');
+    if(refEl) refEl.textContent = 'You have earned ' + referralEarned.toFixed(0) + ' TAP from referrals. You earn 20% of your friends earnings.';
+
+    var checkinTextEl = document.getElementById('checkinText');
+    if(checkinTextEl) checkinTextEl.textContent = 'Claim your daily reward.';
+
+    var lastCheckin = localStorage.getItem('last_checkin')||'';
+    var b = document.getElementById('checkinBtn');
+    if(b){
+      if(lastCheckin===today){ b.textContent='Claimed Today - Come Back Tomorrow'; b.disabled=true; b.style.background='#333'; }
+      else { b.textContent='Claim +'+CONFIG.checkinReward+' TAP'; b.disabled=false; b.style.background='#2563eb'; }
+    }
+  }catch(e){ console.log(e); }
+}
+render();
   var icons = {Monetag:'🔵',Adsgram:'✈️',GigaPub:'🟢',Shortlink1:'🔗',Shortlink2:'🔗',Shortlink3:'🔗',Shortlink4:'🔗'};
   var labels = {Monetag:'Monetag',Adsgram:'Adsgram',GigaPub:'GigaPub',Shortlink1:'Shortlink 1',Shortlink2:'Shortlink 2',Shortlink3:'Shortlink 3',Shortlink4:'Shortlink 4'};
   var html='';
