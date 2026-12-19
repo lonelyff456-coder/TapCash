@@ -21,6 +21,8 @@ body{margin:0;background:#0a0a0a;color:#fff;padding-bottom:80px}
 .watch:disabled{background:#333;color:#888}
 .coin{width:120px;height:120px;background:radial-gradient(circle,#fde68a,#f59e0b);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;color:#000;margin:18px auto;cursor:pointer;user-select:none;box-shadow:0 0 30px #f59e0b66}
 .coin:active{transform:scale(.95)}
+.coin{position:relative}
+.tap-pop{position:absolute;top:8px;right:14px;font-size:20px;font-weight:900;color:#007a3d;pointer-events:none}
 .btn{background:#2563eb;color:#fff;border:0;padding:12px;width:100%;border-radius:14px;font-weight:800;margin-top:10px}
 .btn:disabled{background:#333;color:#888}
 .btn-secondary{background:#1e1e1e;border:1px solid #333}
@@ -134,83 +136,9 @@ body{background:#ffffff !important;color:#111111 !important}
 <div onclick="show('walletPage',this)">💰<br>Wallet</div>
 </div>
 <script>
-   alert("SCRIPT IS RUNNING");
 let lastTapTime = 0;
 let fastTaps = 0;
 let tapBlockedUntil = 0;
-
-function getBal() {
-let b = parseInt(localStorage.getItem('tapcash_bal') || localStorage.getItem('tapcash_balance') || '0');
-return b;
-}
-function saveBal(b) {
-localStorage.setItem('tapcash_bal', b);
-localStorage.setItem('tapcash_balance', b);
-}
-function updateAll() {
-let bal = getBal();
-let usd = (bal / 2000).toFixed(2);
-if (document.getElementById("balTop")) document.getElementById("balTop").innerText = bal + " TAP";
-if (document.getElementById("balEarn")) document.getElementById("balEarn").innerText = bal + " TAP";
-if (document.getElementById("balWallet")) document.getElementById("balWallet").innerText = bal + " TAP";
-if (document.getElementById("usdTop")) document.getElementById("usdTop").innerText = "$" + usd;
-if (document.getElementById("usdWallet")) document.getElementById("usdWallet").innerText = "$" + usd;
-}
-function show(id, el) {
-document.querySelectorAll("#homePage,#earnPage,#arenaPage,#friendsPage,#walletPage").forEach(function(p){ p.classList.add("hidden"); });
-document.getElementById(id).classList.remove("hidden");
-document.querySelectorAll(".nav div").forEach(function(n){ n.classList.remove("active"); });
-if (el) { el.classList.add("active"); }
-}
-function doTap() {
-let now = Date.now();
-if (now < tapBlockedUntil) { return; }
-let gap = now - lastTapTime;
-lastTapTime = now;
-if (gap < 80) { fastTaps = fastTaps + 1; } else { fastTaps = 0; }
-if (fastTaps >= 10) {
-tapBlockedUntil = now + 2000;
-fastTaps = 0;
-alert("Auto-click detected! Blocked 2 sec. 1 tap = +1 only.");
-return;
-}
-let bal = getBal() + 1;
-saveBal(bal);
-updateAll();
-let coin = document.querySelector(".coin");
-if (coin) {
-let pop = document.createElement("div");
-pop.className = "tap-pop";
-pop.innerText = "+1";
-coin.appendChild(pop);
-setTimeout(function(){ pop.remove(); }, 600);
-}
-}
-function checkin() {
-let today = new Date().toDateString();
-if (localStorage.getItem('tapcash_checkin') === today) {
-alert("You already claimed today!");
-return;
-}
-localStorage.setItem('tapcash_checkin', today);
-let bal = getBal() + 50;
-saveBal(bal);
-updateAll();
-let btn = document.getElementById("checkinBtn");
-if (btn) { btn.innerText = "Claimed Today ✅"; btn.disabled = true; }
-alert("Check-in claimed! +50 TAP");
-}
-function doSpin() { alert("Spin - coming soon"); }
-function playDice(n) { alert("Dice: you pick " + n); }
-function playSimpleGame(g) { alert(g + " - coming soon"); }
-function copyRef() { alert("Link copied"); }
-function withdraw(a) { alert("Withdraw $" + a); }
-function changeCountry() {}
-window.onload = function() {
-updateAll();
-let today = new Date().toDateString();
-if (localStorage.getItem('tapcash_checkin') === today) {
-let btn = document.getElementById("checkinBtn");
 
 var CONFIG = {
   tapForOneDollar: 2000,
@@ -232,15 +160,16 @@ var CONFIG = {
   },
   totalAdsPerDay: 48 // LOCKED - 15+15+10+2+2+2+2 = 48
 };
-var bal = parseFloat(localStorage.getItem('tap_bal')||0);
+var bal = Math.max(parseFloat(localStorage.getItem('tap_bal'))||0, parseFloat(localStorage.getItem('tapcash_bal'))||0, parseFloat(localStorage.getItem('tapcash_balance'))||0);
 var tapsLeft = parseInt(localStorage.getItem('tap_left')||500);
 var today = new Date().toDateString();
 var tapsDate = localStorage.getItem('tap_date')||'';
 if(tapsDate!==today){ tapsLeft=500; localStorage.setItem('tap_date',today); }
 var adsToday = parseInt(localStorage.getItem('ads_today')||0);
-var adCounts = JSON.parse(localStorage.getItem('ad_counts')||'{"Monetag":0,"Adsgram":0,"GigaPub":0,"Shortlink1":0,"Shortlink2":0,"Shortlink3":0,"Shortlink4":0}');
+var adCounts; try{ adCounts = JSON.parse(localStorage.getItem('ad_counts')||'{}'); }catch(e){ adCounts = {}; } ['Monetag','Adsgram','GigaPub','Shortlink1','Shortlink2','Shortlink3','Shortlink4'].forEach(function(k){ if(typeof adCounts[k]!=='number') adCounts[k]=0; });
 var spins = parseInt(localStorage.getItem('spins')||0);
 var todayEarn = parseFloat(localStorage.getItem('earn_today')||0);
+if(localStorage.getItem('earn_date')!==today){ todayEarn=0; localStorage.setItem('earn_date',today); }
 var referralEarned = parseFloat(localStorage.getItem('referral_earned')||0);
 var adsDate = localStorage.getItem('ads_date')||'';
 if(adsDate!==today){ adsToday=0; adCounts={"Monetag":0,"Adsgram":0,"GigaPub":0,"Shortlink1":0,"Shortlink2":0,"Shortlink3":0,"Shortlink4":0}; localStorage.setItem('ads_date',today); }
@@ -248,13 +177,13 @@ var checkinDay = parseInt(localStorage.getItem('checkin_day')||0);
 var withdrawnToday = parseFloat(localStorage.getItem('withdrawn_today')||0);
 var withdrawnDate = localStorage.getItem('withdrawn_date')||'';
 if(withdrawnDate!==today){ withdrawnToday=0; localStorage.setItem('withdrawn_date',today); }
-var arenaState = JSON.parse(localStorage.getItem('arena_state') || '{"plays":0,"date":""}');
+var arenaState; try{ arenaState = JSON.parse(localStorage.getItem('arena_state') || '{"plays":0,"date":""}'); }catch(e){ arenaState = {plays:0,date:''}; } if(typeof arenaState.plays!=='number') arenaState.plays=0;
 if(arenaState.date !== today){ arenaState.plays=0; arenaState.date=today; }
 function saveArena(){ try{ localStorage.setItem('arena_state', JSON.stringify(arenaState)); }catch(e){} }
 saveArena();
 var AdController = null;
 try{ if(window.Adsgram){ AdController = window.Adsgram.init({ blockId: "60213" }); } }catch(e){ AdController = null; }
-function save(){ try{ localStorage.setItem('tap_bal',bal); localStorage.setItem('tap_left',tapsLeft); localStorage.setItem('ads_today',adsToday); localStorage.setItem('ad_counts',JSON.stringify(adCounts)); localStorage.setItem('spins',spins); localStorage.setItem('earn_today',todayEarn); localStorage.setItem('referral_earned',referralEarned); localStorage.setItem('withdrawn_today',withdrawnToday); }catch(e){} render(); }
+function save(){ try{ localStorage.setItem('tap_bal',bal); localStorage.setItem('tapcash_bal',bal); localStorage.setItem('tapcash_balance',bal); localStorage.setItem('tap_left',tapsLeft); localStorage.setItem('ads_today',adsToday); localStorage.setItem('ad_counts',JSON.stringify(adCounts)); localStorage.setItem('spins',spins); localStorage.setItem('earn_today',todayEarn); localStorage.setItem('referral_earned',referralEarned); localStorage.setItem('withdrawn_today',withdrawnToday); }catch(e){} render(); }
 function add(n){ bal+=n; todayEarn+=n; save(); }
 function usdValue(tap){ return tap / CONFIG.tapForOneDollar; }
 function render(){
@@ -281,7 +210,7 @@ function render(){
     var checkinTextEl = document.getElementById('checkinText');
     if(checkinTextEl) checkinTextEl.textContent = 'Claim your daily reward.';
 
-    var lastCheckin = localStorage.getItem('last_checkin')||'';
+    var lastCheckin = localStorage.getItem('last_checkin')||localStorage.getItem('tapcash_checkin')||'';
     var b = document.getElementById('checkinBtn');
     if(b){
       if(lastCheckin===today){ b.textContent='Claimed Today - Come Back Tomorrow'; b.disabled=true; b.style.background='#333'; }
@@ -309,29 +238,11 @@ function render(){
     var arenaEl = document.getElementById('arenaPlaysText');
     if(arenaEl) arenaEl.textContent = 'Plays used today: ' + arenaState.plays + ' / ' + CONFIG.arenaMaxPlays;
 
-    if(typeof loadQuiz === 'function') loadQuiz();
+    try{ if(typeof loadQuiz === 'function') loadQuiz(); }catch(e){}
 
   }catch(e){ console.log(e); }
 }
 render();
-  var icons = {Monetag:'🔵',Adsgram:'✈️',GigaPub:'🟢',Shortlink1:'🔗',Shortlink2:'🔗',Shortlink3:'🔗',Shortlink4:'🔗'};
-  var labels = {Monetag:'Monetag',Adsgram:'Adsgram',GigaPub:'GigaPub',Shortlink1:'Shortlink 1',Shortlink2:'Shortlink 2',Shortlink3:'Shortlink 3',Shortlink4:'Shortlink 4'};
-  var html='';
-  Object.keys(CONFIG.adsPlan).forEach(function(name){
-    var c=adCounts[name]||0;
-    var total=CONFIG.adsPlan[name];
-    var done = c>=total;
-    var disabled = done ? 'disabled' : '';
-    var btnText = done ? 'Completed' : 'Watch';
-    var sub = name.indexOf('Shortlink')===0 ? 'Complete 1 page' : 'Watch 1 ad';
-    html+='<div class="card"><div><h3>'+icons[name]+' '+labels[name]+'</h3><p>'+sub+'</p><p>'+c+'/'+total+'</p></div><div style="text-align:right"><div class="badge">+'+CONFIG.tapPerAd+' TAP</div><br><br><button class="watch" '+disabled+' onclick="watchAd(\''+name+'\')"> '+btnText+'</button></div></div>';
-  });
-  document.getElementById('adCards').innerHTML=html;
-  document.getElementById('spinInfo').textContent = spins==0 ? '1st Spin FREE - tap SPIN NOW' : 'Next spins = Watch 1 Ad to Spin. Spins used: '+spins;
-  document.getElementById('arenaPlaysText').textContent = 'Plays used today: ' + arenaState.plays + ' / ' + CONFIG.arenaMaxPlays;
-  loadQuiz();
-  }catch(e){}
-}
 function show(id, el){
   ['homePage','earnPage','arenaPage','friendsPage','walletPage'].forEach(function(p){
     var page = document.getElementById(p);
@@ -375,7 +286,7 @@ function doTap() {
   }
 }
 
-function startTask(name, url){
+function openTaskLink(name, url){
   window.open(url, '_blank');
   completeAd(name);
 }
@@ -402,14 +313,11 @@ function triggerOnClickA_supportive(){
 function watchAd(name){
   // === GIGAPUB ADS ONLY - No sign-up, video ad only ===
   if(name=='GigaPub'){
-    document.getElementById('spinResult').innerText = 'Loading GigaPub Ad...';
-    window.showGiga("main")
-    .then(() => {
-      completeAd('GigaPub');
-    })
-    .catch(e => {
-      alert('GigaPub ad not completed. Try again.');
-    });
+    var sr=document.getElementById('spinResult'); if(sr) sr.innerText = 'Loading GigaPub Ad...';
+    if(typeof window.showGiga !== 'function'){ alert('GigaPub ad not loaded yet. Close and open app again.'); return; }
+    Promise.resolve(window.showGiga("main"))
+    .then(function(){ completeAd('GigaPub'); })
+    .catch(function(){ alert('GigaPub ad not completed. Try again.'); });
     return;
   }
 
@@ -420,7 +328,7 @@ function watchAd(name){
       return;
     }
     // No more fake "No ad" alert here
-    show_12265858().then(function(){
+    Promise.resolve(show_12265858()).then(function(){
       completeAd(name);
     }).catch(function(){
       alert('No ad available right now. Please try again.');
@@ -429,7 +337,12 @@ function watchAd(name){
   }
 
   if(name==='Adsgram'){
-    startAdTimer('Adsgram');
+    if(AdController && typeof AdController.show === 'function'){
+      Promise.resolve(AdController.show()).then(function(){ completeAd('Adsgram'); })
+      .catch(function(){ alert('Adsgram ad not completed. Try again.'); });
+    } else {
+      startAdTimer('Adsgram');
+    }
     return;
   }
   if(name.indexOf('Shortlink')===0){
@@ -497,7 +410,7 @@ function doSpin(){
     localStorage.setItem('tapcash_adsWatched', adsWatched);
   }
 
-  spinsToday++;
+  spinsToday++; spins++;
   localStorage.setItem('tapcash_spinsToday', spinsToday);
 
   var r = Math.random()*100, win = 5;
@@ -506,15 +419,14 @@ function doSpin(){
   document.getElementById('spinResult').textContent = 'You won ' + win + ' TAP! Spins today: ' + spinsToday + '/5';
 }
 function checkin(){
-  var last = localStorage.getItem('last_checkin')||'';
+  var last = localStorage.getItem('last_checkin')||localStorage.getItem('tapcash_checkin')||'';
   if(last===today){ alert('You have already claimed your check-in today.'); return; }
   var reward = CONFIG.checkinReward;
-  localStorage.setItem('last_checkin', today);
+  localStorage.setItem('last_checkin', today); localStorage.setItem('tapcash_checkin', today);
   checkinDay++; localStorage.setItem('checkin_day', checkinDay);
   add(reward); alert('Daily Check-in +'+reward+' TAP');
 }
-                          </script>
-<script>
+
 const QUIZZES = {
   Philippines: [
     { q: "What is the capital of Philippines?", opts: ["Manila", "Cebu", "Davao", "Quezon"], answer: "Manila" },
@@ -705,7 +617,7 @@ const SOCIAL = {
 };
 
 function getQuizCountry() {
-  return localStorage.getItem('quiz_country') || 'Philippines';
+  return localStorage.getItem('quiz_country') || 'Nigeria';
 }
 
 function changeCountry() {
@@ -718,7 +630,9 @@ function changeCountry() {
 
 function loadQuiz() {
   const country = getQuizCountry();
-  const countryList = QUIZZES[country] || SOCIAL['General'];
+  const countryList = QUIZZES[country] || QUIZZES[String(country).replace(/\s+/g,'')] || QUIZZES['Nigeria'] || SOCIAL['General'];
+  const sel = document.getElementById('quizCountry');
+  if (sel && sel.value !== country) { for (let i=0;i<sel.options.length;i++){ if(sel.options[i].value===country){ sel.value=country; break; } } }
   const today = new Date();
   const dayNum = Math.floor(today.getTime() / (1000 * 60 * 60 * 24));
 
@@ -762,8 +676,8 @@ function answerQuiz(ans){
   if(localStorage.getItem('quiz_done')===today){ alert('You have already completed the quiz today.'); return; }
   var q = window._currentQuiz;
   if(!q) return;
-  if(ans===q.ans){ localStorage.setItem('quiz_done',today); add(50); document.getElementById('quizResult').textContent='Correct! +50 TAP'; }
-  else { document.getElementById('quizResult').textContent='Wrong answer. Try again tomorrow.'; }
+  if(ans===(q.answer||q.ans)){ localStorage.setItem('quiz_done',today); add(CONFIG.quizReward); var qr=document.getElementById('quizResult'); if(qr) qr.textContent='Correct! +'+CONFIG.quizReward+' TAP'; }
+  else { var qr2=document.getElementById('quizResult'); if(qr2) qr2.textContent='Wrong answer. Try again.'; }
 }
 function playDice(g){
   if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('You have used all your plays for today. Come back tomorrow.'); return; }
@@ -791,7 +705,7 @@ function startTapRush(){
   let timer = setInterval(function(){
     timeLeft--;
     let t = document.getElementById('tapTimer');
-    if(t) t.innerText = "Time: " + timeLeft + "s";
+    if(t) t.textContent = "Time: " + timeLeft + "s";
     if(timeLeft <= 0){
       clearInterval(timer);
       let btn = document.getElementById('tapBtn');
@@ -808,7 +722,7 @@ function startTapRush(){
   document.getElementById('tapBtn').onclick = function(){
     taps++;
     let c = document.getElementById('tapCount');
-    if(c) c.innerText = taps;
+    if(c) c.textContent = taps;
   };
 }
 
@@ -908,13 +822,18 @@ function finishDodger(pick, danger){
   }
   render();
 }
-function copyRef(){ try{ navigator.clipboard.writeText(document.getElementById('refLink').value); }catch(e){} alert('Link copied!'); }
+function copyRef(){
+  var input=document.getElementById('refLink'); if(!input) return;
+  var done=function(){ alert('Link copied!'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(input.value).then(done).catch(function(){ input.select(); try{document.execCommand('copy');}catch(e){} done(); }); }
+  else { input.select(); try{document.execCommand('copy');}catch(e){} done(); }
+}
 function withdraw(amount){
   var needTap = amount * CONFIG.tapForOneDollar;
   if(amount < CONFIG.minWithdrawUsd){ alert('Minimum withdrawal is $1.'); return; }
   if(withdrawnToday + amount > CONFIG.maxWithdrawUsdPerDay){ alert('Daily limit is $3 per day. You have already withdrawn $'+withdrawnToday+' today.'); return; }
   if(bal < needTap){ alert('Not enough balance. You need '+needTap+' TAP for $'+amount+'.'); return; }
-  var addr = document.getElementById('walletAddr').value.trim();
+  var addrEl = document.getElementById('walletAddr'); var addr = addrEl ? addrEl.value.trim() : '';
   if(!addr){ alert('Please enter your USDT BEP20 wallet address.'); return; }
   if(!addr.startsWith('0x') || addr.length < 20){ alert('Invalid address. Your USDT BEP20 address must start with 0x.'); return; }
   bal -= needTap; withdrawnToday += amount; save();
@@ -931,7 +850,7 @@ try{ if(window.Telegram && window.Telegram.WebApp){ Telegram.WebApp.ready(); Tel
 }
 
 function showConfirmPopup(taskId, startTime) {
-  document.getElementById('confirmPopup').style.display = 'block';
+  var popup=document.getElementById('confirmPopup'); if(!popup) return; popup.style.display = 'block';
   const yesBtn = document.getElementById('yesBtn');
   yesBtn.disabled = true;
   yesBtn.innerText = "Wait 15s...";
@@ -957,14 +876,22 @@ function showConfirmPopup(taskId, startTime) {
 }
 
 function closeConfirm() {
-  document.getElementById('confirmPopup').style.display = 'none';
+  var popup=document.getElementById('confirmPopup'); if(popup) popup.style.display = 'none';
 }
 
 function giveReward(taskId, amount) {
   add(amount);
   alert("You have completed the task! " + amount + " taps");
 }
+try{
+  if(window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user && Telegram.WebApp.initDataUnsafe.user.id){
+    var refEl2=document.getElementById('refLink');
+    if(refEl2) refEl2.value='https://t.me/tapcash_arena_game_bot?start='+Telegram.WebApp.initDataUnsafe.user.id;
+  }
+}catch(e){}
+save();
 loadQuiz();
+render();
 </script>
 
 <!-- PASTE YOUR POPUP HERE -->
