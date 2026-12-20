@@ -6,6 +6,8 @@
 <title>TapCash Arena</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src='//libtl.com/sdk.js' data-zone='12265858' data-sdk='show_12265858'></script>
+<script src="https://ad.gigapub.tech/script?id=9308"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0a0a0a;color:#fff;padding-bottom:80px}
@@ -345,7 +347,7 @@ function watchAd(name){
   if(name=='GigaPub'){
     var sr=document.getElementById('spinResult'); if(sr) sr.innerText = 'Loading GigaPub Ad...';
     if(typeof window.showGiga !== 'function'){ alert('GigaPub ad not loaded yet. Close and open app again.'); return; }
-    Promise.resolve(window.showGiga("main"))
+    Promise.resolve(window.showGiga())
     .then(function(){ completeAd('GigaPub'); })
     .catch(function(){ alert('GigaPub ad not completed. Try again.'); });
     return;
@@ -367,6 +369,7 @@ function watchAd(name){
   }
 
   if(name==='Adsgram'){
+    if(!AdController && window.Adsgram){ try{ AdController = window.Adsgram.init({ blockId: "60213" }); }catch(e){ AdController = null; } }
     if(AdController && typeof AdController.show === 'function'){
       Promise.resolve(AdController.show()).then(function(){ completeAd('Adsgram'); })
       .catch(function(){ alert('Adsgram ad not completed. Try again.'); });
