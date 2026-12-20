@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TapCash Arena</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://w.tads.me/widget.js" data-app="app_3fLGwpEwph6OpkrB"></script>
 <script src='//libtl.com/sdk.js' data-zone='12265858' data-sdk='show_12265858'></script>
 <script src="https://ad.gigapub.tech/script?id=9308"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0a0a0a;color:#fff;padding-bottom:80px}
@@ -94,7 +94,7 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 <div class="coin" onclick="doTap()" style="width:160px;height:160px;background:radial-gradient(circle,#ffe600,#ffaa00);border:6px solid #fff;box-shadow:0 0 30px #ffcc00;font-size:32px;display:flex;align-items:center;justify-content:center;margin:15px auto;border-radius:50%;cursor:pointer">TAP 🪙</div>
 <div class="box"><b>🎁 Daily Check-in</b><p class="small" id="checkinText">Claim your daily reward.</p><button class="btn" id="checkinBtn" onclick="checkin()">Claim Check-in</button></div>
 <div class="box"><b>✅ Daily Progress</b><p class="small">Complete your tasks today to keep earning.</p><div class="progress"><div id="dailyTaskBar"></div></div></div>
-<div class="box"><b>🏆 Top Earners</b><p class="small">Top 10 for the week will share $10. No. 1 = $3, No. 2 = $2.</p></div>
+<div class="box"><b>🏆 Top Earners</b><p class="small">Top earners of the week get bonus TAP rewards. Keep earning every day!</p></div>
 </div>
 <div id="earnPage" class="hidden">
 <div class="top"><div style="font-weight:800">EARN CENTER</div><div class="balance" id="balEarn">0 TAP</div><div class="sub" id="todayEarn">+0 TAP today</div></div>
@@ -152,13 +152,13 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 <div class="box"><b>Withdraw</b><p class="small">USDT (BEP20) on BNB Smart Chain only.</p>
 <input id="walletAddr" placeholder="Your USDT BEP20 address (starts with 0x)">
 <div style="display:flex;gap:8px;margin-top:10px">
+<button class="btn" id="wdFirstBtn" onclick="withdraw(0.5)">Withdraw $0.50</button>
 <button class="btn" onclick="withdraw(1)">Withdraw $1</button>
 <button class="btn" onclick="withdraw(2)">Withdraw $2</button>
-<button class="btn" onclick="withdraw(3)">Withdraw $3</button>
 </div>
 <p class="small" id="wdMsg"></p>
-<p class="small">Daily limit: $3 per day.</p></div>
-<div class="box"><b>📜 Payout Proofs</b><p class="small">po*** - $1.00 - 14 Nov 2026<br>jo*** - $1.00 - 14 Nov 2026</p></div>
+<p class="small" id="wdNote">First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day. Rate: 5,000 TAP = $1.</p></div>
+<div class="box"><b>📜 Payout Proofs - real payments</b><p class="small">po*** - $1.00 - 14 Nov 2026<br>jo*** - $1.00 - 14 Nov 2026</p></div>
 </div>
 <div class="nav">
 <div onclick="show('homePage',this)" class="active">🏠<br>Home</div>
@@ -173,24 +173,21 @@ let fastTaps = 0;
 let tapBlockedUntil = 0;
 
 var CONFIG = {
-  tapForOneDollar: 2000,
+  // === TADS: paste your IDs here when ready (from tads.me publisher cabinet) ===
+  TADS_APP_KEY:'app_3fLGwpEwph6OpkrB',   // e.g. 'app_xxxxxxxx' - leave empty until registered
+  TADS_WIDGET_ID:'13970', // numeric Fullscreen Rewarded widget ID - leave empty until created
+  tapForOneDollar: 5000, // 5,000 TAP = $1
   tapPerAd: 5,
-  checkinReward: 50, // LOCKED - 50 every day, no increase
+  checkinReward: 20,
   arenaMaxPlays: 8,
-  arenaRewardPerPlay: 25, // LOCKED - 200 TAP / 8 plays = 25
-  quizReward: 50,
-  minWithdrawUsd: 1,
+  arenaRewardPerPlay: 10,
+  quizReward: 20,
+  minWithdrawUsd: 0.5, // first withdrawal only; then $1 (see withdraw())
   maxWithdrawUsdPerDay: 3,
   withdrawFee: 0,
   referralPercent: 20,
-  adsPlan: { Monetag: 15, Adsgram: 15, GigaPub: 10, Shortlink1: 2, Shortlink2: 2, Shortlink3: 2, Shortlink4: 2 },
-  shortlinks: {
-    Shortlink1: "https://shrinkme.click/aLAY",
-    Shortlink2: "https://shrinkme.click/Qu5Lzg",
-    Shortlink3: "https://shrinkme.click/rbJGVJC",
-    Shortlink4: "https://shrinkme.click/yxEDeCk7"
-  },
-  totalAdsPerDay: 48 // LOCKED - 15+15+10+2+2+2+2 = 48
+  adsPlan: { Monetag: 40, GigaPub: 30, TADS: 30 },
+  totalAdsPerDay: 100 // 40+30+30 = 100
 };
 var bal = Math.max(parseFloat(localStorage.getItem('tap_bal'))||0, parseFloat(localStorage.getItem('tapcash_bal'))||0, parseFloat(localStorage.getItem('tapcash_balance'))||0);
 var tapsLeft = parseInt(localStorage.getItem('tap_left')||500);
@@ -198,23 +195,22 @@ var today = new Date().toDateString();
 var tapsDate = localStorage.getItem('tap_date')||'';
 if(tapsDate!==today){ tapsLeft=500; localStorage.setItem('tap_date',today); }
 var adsToday = parseInt(localStorage.getItem('ads_today')||0);
-var adCounts; try{ adCounts = JSON.parse(localStorage.getItem('ad_counts')||'{}'); }catch(e){ adCounts = {}; } ['Monetag','Adsgram','GigaPub','Shortlink1','Shortlink2','Shortlink3','Shortlink4'].forEach(function(k){ if(typeof adCounts[k]!=='number') adCounts[k]=0; });
+var adCounts; try{ adCounts = JSON.parse(localStorage.getItem('ad_counts')||'{}'); }catch(e){ adCounts = {}; } adCounts = { Monetag: (typeof adCounts.Monetag==='number'?adCounts.Monetag:0), GigaPub: (typeof adCounts.GigaPub==='number'?adCounts.GigaPub:0), TADS: (typeof adCounts.TADS==='number'?adCounts.TADS:0) };
 var spins = parseInt(localStorage.getItem('spins')||0);
 var todayEarn = parseFloat(localStorage.getItem('earn_today')||0);
 if(localStorage.getItem('earn_date')!==today){ todayEarn=0; localStorage.setItem('earn_date',today); }
 var referralEarned = parseFloat(localStorage.getItem('referral_earned')||0);
 var adsDate = localStorage.getItem('ads_date')||'';
-if(adsDate!==today){ adsToday=0; adCounts={"Monetag":0,"Adsgram":0,"GigaPub":0,"Shortlink1":0,"Shortlink2":0,"Shortlink3":0,"Shortlink4":0}; localStorage.setItem('ads_date',today); }
+if(adsDate!==today){ adsToday=0; adCounts={"Monetag":0,"GigaPub":0,"TADS":0}; localStorage.setItem('ads_date',today); }
 var checkinDay = parseInt(localStorage.getItem('checkin_day')||0);
 var withdrawnToday = parseFloat(localStorage.getItem('withdrawn_today')||0);
 var withdrawnDate = localStorage.getItem('withdrawn_date')||'';
 if(withdrawnDate!==today){ withdrawnToday=0; localStorage.setItem('withdrawn_date',today); }
+var firstWithdrawDone = localStorage.getItem('first_withdraw_done')==='1';
 var arenaState; try{ arenaState = JSON.parse(localStorage.getItem('arena_state') || '{"plays":0,"date":""}'); }catch(e){ arenaState = {plays:0,date:''}; } if(typeof arenaState.plays!=='number') arenaState.plays=0;
 if(arenaState.date !== today){ arenaState.plays=0; arenaState.date=today; }
 function saveArena(){ try{ localStorage.setItem('arena_state', JSON.stringify(arenaState)); }catch(e){} }
 saveArena();
-var AdController = null;
-try{ if(window.Adsgram){ AdController = window.Adsgram.init({ blockId: "60213" }); } }catch(e){ AdController = null; }
 function save(){ try{ localStorage.setItem('tap_bal',bal); localStorage.setItem('tapcash_bal',bal); localStorage.setItem('tapcash_balance',bal); localStorage.setItem('tap_left',tapsLeft); localStorage.setItem('ads_today',adsToday); localStorage.setItem('ad_counts',JSON.stringify(adCounts)); localStorage.setItem('spins',spins); localStorage.setItem('earn_today',todayEarn); localStorage.setItem('referral_earned',referralEarned); localStorage.setItem('withdrawn_today',withdrawnToday); }catch(e){} render(); }
 function add(n){ bal+=n; todayEarn+=n; save(); }
 function usdValue(tap){ return tap / CONFIG.tapForOneDollar; }
@@ -249,8 +245,8 @@ function render(){
       else { b.textContent='Claim +'+CONFIG.checkinReward+' TAP'; b.disabled=false; b.style.background='#2563eb'; }
     }
 
-    var icons = {Monetag:'🔵',Adsgram:'✈️',GigaPub:'🟢',Shortlink1:'🔗',Shortlink2:'🔗',Shortlink3:'🔗',Shortlink4:'🔗'};
-    var labels = {Monetag:'Monetag',Adsgram:'Adsgram',GigaPub:'GigaPub',Shortlink1:'Shortlink 1',Shortlink2:'Shortlink 2',Shortlink3:'Shortlink 3',Shortlink4:'Shortlink 4'};
+    var icons = {Monetag:'🔵',GigaPub:'🟢',TADS:'🟣'};
+    var labels = {Monetag:'Monetag',GigaPub:'GigaPub',TADS:'TADS'};
     var html='';
     Object.keys(CONFIG.adsPlan).forEach(function(name){
       var c=adCounts[name]||0;
@@ -258,11 +254,16 @@ function render(){
       var done = c>=total;
       var disabled = done ? 'disabled' : '';
       var btnText = done ? 'Completed' : 'Watch';
-      var sub = name.indexOf('Shortlink')===0 ? 'Complete 1 page' : 'Watch 1 ad';
+      var sub = 'Watch 1 ad';
       html+='<div class="card"><div><h3>'+icons[name]+' '+labels[name]+'</h3><p>'+sub+'</p><p>'+c+'/'+total+'</p></div><div style="text-align:right"><div class="badge">+'+CONFIG.tapPerAd+' TAP</div><br><br><button class="watch" '+disabled+' onclick="watchAd(\''+name+'\')"> '+btnText+'</button></div></div>';
     });
     var adCardsEl = document.getElementById('adCards');
     if(adCardsEl) adCardsEl.innerHTML=html;
+
+    var wdFirst = document.getElementById('wdFirstBtn');
+    if(wdFirst){ if(firstWithdrawDone){ wdFirst.disabled=true; wdFirst.textContent='First $0.50 Used'; } else { wdFirst.disabled=false; wdFirst.textContent='Withdraw $0.50'; } }
+    var wdNote = document.getElementById('wdNote');
+    if(wdNote) wdNote.textContent = firstWithdrawDone ? 'Minimum withdrawal is now $1 (5,000 TAP). Daily limit: $3 per day. Rate: 5,000 TAP = $1.' : 'First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day. Rate: 5,000 TAP = $1.';
 
     var spinEl = document.getElementById('spinInfo');
     if(spinEl) spinEl.textContent = spins==0 ? '1st Spin FREE - tap SPIN NOW' : 'Next spins = Watch 1 Ad to Spin. Spins used: '+spins;
@@ -368,41 +369,51 @@ function watchAd(name){
     return;
   }
 
-  if(name==='Adsgram'){
-    if(!AdController && window.Adsgram){ try{ AdController = window.Adsgram.init({ blockId: "60213" }); }catch(e){ AdController = null; } }
-    if(AdController && typeof AdController.show === 'function'){
-      Promise.resolve(AdController.show()).then(function(){ completeAd('Adsgram'); })
-      .catch(function(){ alert('Adsgram ad not completed. Try again.'); });
-    } else {
-      startAdTimer('Adsgram');
-    }
-    return;
-  }
-  if(name.indexOf('Shortlink')===0){
-    var num = name.replace('Shortlink','').replace(' ','').trim();
-    watchShortlink(num);
+  if(name==='TADS'){
+    watchTadsAd();
     return;
   }
 }
 
 // === Buttons call these ===
 function watchMonetag(){ watchAd('Monetag'); }
-function watchAdsgram(){ watchAd('Adsgram'); }
+function watchTads(){ watchAd('TADS'); }
 function watchOnClickA(){ startAdTimer('OnClickA'); }
 
-// === FIXED HERE: Now checks CONFIG first, then adsPlan, so it works with your screenshot ===
-function watchShortlink(n){
-  let shortlinks = CONFIG.shortlinks;
-  let url = shortlinks ? shortlinks['Shortlink' + n] : null;
-  if(!url){ alert('Shortlink ' + n + ' not found'); return; }
-  let a = document.createElement('a');
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  startAdTimer('Shortlink ' + n);
+// === TADS Fullscreen Rewarded (CPM, pay per view) ===
+var tadsController = null;
+var tadsLoading = false;
+function watchTadsAd(){
+  if(!CONFIG.TADS_APP_KEY || !CONFIG.TADS_WIDGET_ID){
+    alert('TADS ads coming soon! Please use Monetag and GigaPub for now.');
+    return;
+  }
+  function showTads(){
+    try{
+      if(tadsController && typeof tadsController.showAd === 'function'){ tadsController.showAd(); return; }
+      if(!window.tads || !window.tads.ads || typeof window.tads.ads.init !== 'function'){
+        alert('TADS ad not loaded yet. Close and open app again.'); return;
+      }
+      Promise.resolve(window.tads.ads.init({
+        placement: CONFIG.TADS_WIDGET_ID,
+        type: 'FULLSCREEN_REWARDED',
+        onShowReward: function(adId){ completeAd('TADS'); },
+        onAdsNotFound: function(){ alert('No TADS ad available right now. Please try again later.'); }
+      })).then(function(controller){
+        tadsController = controller;
+        if(controller && typeof controller.showAd === 'function') controller.showAd();
+      }).catch(function(){ alert('TADS ad could not load. Please try again.'); });
+    }catch(e){ alert('TADS ad could not load. Please try again.'); }
+  }
+  if(window.tads){ showTads(); return; }
+  if(tadsLoading){ alert('TADS ad is loading, please wait a moment and try again.'); return; }
+  tadsLoading = true;
+  var sc = document.createElement('script');
+  sc.src = 'https://w.tads.me/widget.js';
+  sc.setAttribute('data-app', CONFIG.TADS_APP_KEY);
+  sc.onload = function(){ tadsLoading = false; showTads(); };
+  sc.onerror = function(){ tadsLoading = false; alert('TADS ad could not load. Please try again.'); };
+  document.head.appendChild(sc);
 }
 
 function completeAd(name){
@@ -446,8 +457,8 @@ function doSpin(){
   spinsToday++; spins++;
   localStorage.setItem('tapcash_spinsToday', spinsToday);
 
-  var r = Math.random()*100, win = 5;
-  if(r < 70) win = 5; else if(r < 90) win = 10; else if(r < 99) win = 15; else win = 25;
+  var r = Math.random()*100, win = 2;
+  if(r < 70) win = 2; else if(r < 90) win = 5; else if(r < 99) win = 8; else win = 15;
   add(win);
   document.getElementById('spinResult').textContent = 'You won ' + win + ' TAP! Spins today: ' + spinsToday + '/5';
 }
@@ -733,7 +744,7 @@ function startTapRush(){
   arenaState.plays++; saveArena(); render();
   let taps = 0;
   let box = document.getElementById('gameResult');
-  box.innerHTML = "<b>⚡ Tap Rush</b><br>Tap as fast as you can! Need 10 taps in 5 sec to win +20 TAP!<br><br><div style='font-size:28px'>Taps: <span id='tapCount'>0</span></div><br><button class='btn btn-primary' id='tapBtn' style='font-size:24px;padding:16px'>TAP ME! 👆</button><p class='small' id='tapTimer'>Time: 5s</p>";
+  box.innerHTML = "<b>⚡ Tap Rush</b><br>Tap as fast as you can! Need 10 taps in 5 sec to win +10 TAP!<br><br><div style='font-size:28px'>Taps: <span id='tapCount'>0</span></div><br><button class='btn btn-primary' id='tapBtn' style='font-size:24px;padding:16px'>TAP ME! 👆</button><p class='small' id='tapTimer'>Time: 5s</p>";
   let timeLeft = 5;
   let timer = setInterval(function(){
     timeLeft--;
@@ -744,8 +755,8 @@ function startTapRush(){
       let btn = document.getElementById('tapBtn');
       if(btn) btn.disabled = true;
       if(taps >= 10){
-        add(20);
-        box.innerHTML += "<br><b>You WON! " + taps + " taps! +20 TAP 🎉</b>";
+        add(10);
+        box.innerHTML += "<br><b>You WON! " + taps + " taps! +10 TAP 🎉</b>";
       } else {
         box.innerHTML += "<br><b>Too slow! " + taps + " taps. Need 10. Try again!</b>";
       }
@@ -766,7 +777,7 @@ function startWordSearch(){
   let options = [...words].sort(()=>Math.random()-0.5).slice(0,4);
   if(!options.includes(word)) options[0] = word;
   let box = document.getElementById('gameResult');
-  let html = "<b>🔤 Word Search</b><br>Find the word: <b style='font-size:20px'>" + word + "</b><br>Pick it below to win +20 TAP!<br><br>";
+  let html = "<b>🔤 Word Search</b><br>Find the word: <b style='font-size:20px'>" + word + "</b><br>Pick it below to win +10 TAP!<br><br>";
   options.forEach(function(w){
     html += '<button class="btn btn-secondary" onclick="finishWordSearch(\''+w+'\',\''+word+'\')">' + w + '</button> ';
   });
@@ -776,8 +787,8 @@ function finishWordSearch(pick, correct){
   if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today!'); return; }
   arenaState.plays++; saveArena();
   if(pick === correct){
-    add(20);
-    document.getElementById('gameResult').innerHTML = "<b>Word Search — You FOUND it! +20 TAP 🎉</b>";
+    add(10);
+    document.getElementById('gameResult').innerHTML = "<b>Word Search — You FOUND it! +10 TAP 🎉</b>";
   } else {
     document.getElementById('gameResult').innerHTML = "<b>Word Search — Wrong! It was " + correct + "</b>";
   }
@@ -825,8 +836,8 @@ function tttWinner(){
 }
 function endTTT(result){
   if(result === "❌"){
-    add(20);
-    renderTTT("You WON! +20 TAP 🎉");
+    add(10);
+    renderTTT("You WON! +10 TAP 🎉");
   } else if(result === "⭕"){
     renderTTT("Computer won! Try again!");
   } else {
@@ -839,7 +850,7 @@ function endTTT(result){
 function startSpaceDodger(){
   let danger = Math.floor(Math.random()*3)+1;
   let box = document.getElementById('gameResult');
-  box.innerHTML = "<b>🚀 Space Dodger</b><br>An asteroid is coming! Pick a SAFE lane to win +20 TAP!<br><br>" +
+  box.innerHTML = "<b>🚀 Space Dodger</b><br>An asteroid is coming! Pick a SAFE lane to win +10 TAP!<br><br>" +
     '<button class="btn btn-secondary" onclick="finishDodger(1,'+danger+')">⬅️ Left</button> ' +
     '<button class="btn btn-secondary" onclick="finishDodger(2,'+danger+')">⬆️ Middle</button> ' +
     '<button class="btn btn-secondary" onclick="finishDodger(3,'+danger+')">➡️ Right</button>';
@@ -850,8 +861,8 @@ function finishDodger(pick, danger){
   if(pick === danger){
     document.getElementById('gameResult').innerHTML = "<b>💥 CRASH! Asteroid was in that lane! Try again!</b>";
   } else {
-    add(20);
-    document.getElementById('gameResult').innerHTML = "<b>🚀 You DODGED it! +20 TAP 🎉</b><br>Asteroid was in lane " + danger;
+    add(10);
+    document.getElementById('gameResult').innerHTML = "<b>🚀 You DODGED it! +10 TAP 🎉</b><br>Asteroid was in lane " + danger;
   }
   render();
 }
@@ -863,14 +874,16 @@ function copyRef(){
 }
 function withdraw(amount){
   var needTap = amount * CONFIG.tapForOneDollar;
-  if(amount < CONFIG.minWithdrawUsd){ alert('Minimum withdrawal is $1.'); return; }
+  if(amount === 0.5 && firstWithdrawDone){ alert('First $0.50 withdrawal already used. Minimum withdrawal is now $1.'); return; }
+  var minUsd = firstWithdrawDone ? 1 : CONFIG.minWithdrawUsd;
+  if(amount < minUsd){ alert('Minimum withdrawal is $'+minUsd.toFixed(2)+'.'); return; }
   if(withdrawnToday + amount > CONFIG.maxWithdrawUsdPerDay){ alert('Daily limit is $3 per day. You have already withdrawn $'+withdrawnToday+' today.'); return; }
-  if(bal < needTap){ alert('Not enough balance. You need '+needTap+' TAP for $'+amount+'.'); return; }
+  if(bal < needTap){ alert('Not enough balance. You need '+needTap.toLocaleString()+' TAP for $'+amount.toFixed(2)+'.'); return; }
   var addrEl = document.getElementById('walletAddr'); var addr = addrEl ? addrEl.value.trim() : '';
   if(!addr){ alert('Please enter your USDT BEP20 wallet address.'); return; }
   if(!addr.startsWith('0x') || addr.length < 20){ alert('Invalid address. Your USDT BEP20 address must start with 0x.'); return; }
-  bal -= needTap; withdrawnToday += amount; save();
-  document.getElementById('wdMsg').textContent='Withdrawal request sent! $'+amount+' USDT (BEP20) will arrive within 24 hours to '+addr+'.';
+  bal -= needTap; withdrawnToday += amount; if(!firstWithdrawDone){ firstWithdrawDone = true; try{ localStorage.setItem('first_withdraw_done','1'); }catch(e){} } save();
+  document.getElementById('wdMsg').textContent='Withdrawal request sent! $'+amount.toFixed(2)+' USDT (BEP20) will arrive within 24 hours to '+addr+'.';
 }
 render();
 try{ if(window.Telegram && window.Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); } }catch(e){}
