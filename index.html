@@ -86,6 +86,32 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 #tcPopupOk:active{transform:scale(.96);filter:brightness(1.1)}
 @keyframes tcFade{from{opacity:0}to{opacity:1}}
 @keyframes tcPop{0%{opacity:0;transform:scale(.75) translateY(26px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+/* ===== Arena games (Arena page only) ===== */
+.arena-die{width:96px;height:96px;margin:14px auto;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:72px;line-height:1;color:#4a2c00;background:linear-gradient(160deg,#fff8dc,#ffe27a 55%,#f0a500);border:3px solid rgba(255,217,77,.7);box-shadow:0 14px 28px rgba(0,0,0,.45),inset 0 2px 6px #fff,inset 0 -8px 14px rgba(122,72,0,.35)}
+.arena-die.rolling{animation:arenaRoll .12s linear infinite}
+@keyframes arenaRoll{0%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.07)}100%{transform:rotate(-7deg) scale(1)}}
+.arena-pick{display:flex;gap:8px;margin-top:12px}
+.arena-pick .btn{margin-top:0;padding:14px 0;font-size:18px}
+.arena-stage{margin-top:14px;background:linear-gradient(165deg,#0d2b1c,#071a10);border:1px solid rgba(255,217,77,.35);border-radius:18px;padding:16px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.35)}
+.arena-stage:empty{display:none}
+.arena-title{font-size:20px;font-weight:900;color:#ffe9a3;margin-bottom:6px}
+.arena-status{color:#d9f2e2;font-size:14px;line-height:1.5;min-height:21px}
+.arena-big{font-size:34px;font-weight:900;color:#ffd94d;margin:10px 0}
+.arena-bar{height:12px;background:#0a1a11;border-radius:99px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.7);margin:10px 0}
+.arena-bar>div{height:100%;width:0;background:linear-gradient(90deg,#16c46a,#ffd94d);transition:width .15s ease}
+.arena-tapbtn{width:170px;height:170px;border-radius:50%;border:6px solid #b97a06;font-size:26px;font-weight:900;color:#6e4200;background:radial-gradient(circle at 32% 26%,#fffbe6,#ffe066 40%,#ffc91f 65%,#f59e0b);box-shadow:0 16px 32px rgba(0,0,0,.5),0 0 36px rgba(255,201,31,.45);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.arena-tapbtn:active{transform:scale(.93)}
+.arena-grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:340px;margin:12px auto}
+.arena-cell{aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,217,77,.3);background:linear-gradient(180deg,#1e4630,#123322);color:#fff;font-weight:900;font-size:16px;cursor:pointer;padding:0}
+.arena-cell.sel{background:linear-gradient(180deg,#ffe27a,#f0a500);color:#4a2c00;transform:scale(1.06)}
+.arena-cell.found{background:linear-gradient(180deg,#2ee06f,#0e7a46);color:#fff}
+.arena-ttt{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:14px auto}
+.arena-ttt button{height:72px;border-radius:16px;border:1px solid rgba(255,217,77,.4);background:linear-gradient(180deg,#1e4630,#0f281b);color:#fff;font-size:34px;cursor:pointer}
+.arena-ttt button.win{background:linear-gradient(180deg,#ffe27a,#f0a500);box-shadow:0 0 22px rgba(255,201,31,.8)}
+.arena-canvas{width:100%;max-width:320px;height:auto;border-radius:16px;border:1px solid rgba(255,217,77,.45);background:#020812;touch-action:none;display:block;margin:12px auto}
+.arena-controls{display:flex;gap:10px;justify-content:center}
+.arena-controls .btn{width:auto;flex:1;margin-top:6px;padding:14px 0;font-size:20px}
+.game-card small{display:block;color:#b9cdc0;font-size:11px;margin-top:4px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -167,23 +193,24 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 </div>
 </div>
 <div id="arenaPage" class="hidden">
-<div class="top"><h2>ARENA</h2><p class="small" id="arenaPlaysText">8 plays per day</p></div>
-<div class="box"><b>🎲 Lucky Dice</b><p class="small">Pick 1-6. Correct = win +10 TAP!</p>
-<div style="display:flex;gap:8px;margin-top:12px">
-<button class="btn btn-secondary" onclick="playDice(1)">1</button>
-<button class="btn btn-secondary" onclick="playDice(2)">2</button>
-<button class="btn btn-secondary" onclick="playDice(3)">3</button>
-<button class="btn btn-secondary" onclick="playDice(4)">4</button>
-<button class="btn btn-secondary" onclick="playDice(5)">5</button>
-<button class="btn btn-secondary" onclick="playDice(6)">6</button>
+<div class="top"><h2>🏟️ ARENA</h2><p class="small" id="arenaPlaysText">8 plays per day</p><p class="small">Win any game = +10 TAP. Each game uses 1 play.</p></div>
+<div class="box"><b>🎲 Lucky Dice</b><p class="small">Pick a number 1–6. If the dice lands on your number, you win +10 TAP!</p>
+<div class="arena-die" id="arenaDie">⚄</div>
+<div class="arena-pick">
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(1)">1</button>
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(2)">2</button>
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(3)">3</button>
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(4)">4</button>
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(5)">5</button>
+<button class="btn btn-secondary arena-dice-btn" onclick="playDice(6)">6</button>
 </div>
-<p class="small" id="diceResult"></p></div>
-<div class="box"><b>🎮 More Games</b><div class="game-grid">
-<div class="game-card" onclick="playSimpleGame('Tap Rush')">⚡<br>Tap Rush</div>
-<div class="game-card" onclick="playSimpleGame('Word Search')">🔤<br>Word Search</div>
-<div class="game-card" onclick="playSimpleGame('Tic-Tac-Toe')">❌⭕<br>Tic-Tac-Toe</div>
-<div class="game-card" onclick="playSimpleGame('Space Dodger')">🚀<br>Space Dodger</div>
-</div><p class="small" id="gameResult"></p></div>
+<p class="small" id="diceResult" style="text-align:center;font-weight:700"></p></div>
+<div class="box"><b>🎮 Arena Games</b><p class="small">Real games, real skill. Win = +10 TAP.</p><div class="game-grid">
+<div class="game-card" onclick="playSimpleGame('Tap Rush')">⚡<br>Tap Rush<small>30 taps in 10 seconds</small></div>
+<div class="game-card" onclick="playSimpleGame('Word Search')">🔤<br>Word Search<small>Find the hidden word</small></div>
+<div class="game-card" onclick="playSimpleGame('Tic-Tac-Toe')">❌⭕<br>Tic-Tac-Toe<small>Beat the computer</small></div>
+<div class="game-card" onclick="playSimpleGame('Space Dodger')">🚀<br>Space Dodger<small>Dodge rocks, grab coins</small></div>
+</div><div id="gameResult" class="arena-stage"></div></div>
 </div>
 <div id="friendsPage" class="hidden">
 <div class="top"><h2>FRIENDS</h2><p class="small">Invite friends and earn 20% of what they earn, forever.</p></div>
@@ -766,149 +793,242 @@ function answerQuiz(ans){
   if(ans===(q.answer||q.ans)){ localStorage.setItem('quiz_done',today); add(CONFIG.quizReward); var qr=document.getElementById('quizResult'); if(qr) qr.textContent='Correct! +'+CONFIG.quizReward+' TAP'; }
   else { var qr2=document.getElementById('quizResult'); if(qr2) qr2.textContent='Wrong answer. Try again.'; }
 }
+/* ===== Arena games: real playable games, 1 play each, +10 TAP win ===== */
+var arenaBusy=false, arenaTimers=[], arenaRaf=null, arenaRewarded=false;
+var arenaGameState={game:null,over:true};
+function arenaCleanup(){ arenaTimers.forEach(function(t){clearInterval(t);clearTimeout(t);}); arenaTimers=[]; if(arenaRaf){cancelAnimationFrame(arenaRaf);arenaRaf=null;} }
+function arenaCharge(){
+  if(arenaBusy){ alert('Finish the game you are playing first!'); return false; }
+  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today! Come back tomorrow.'); return false; }
+  arenaState.plays++; saveArena(); arenaRewarded=false; render(); return true;
+}
+function arenaWin(msg){
+  if(!arenaRewarded){ arenaRewarded=true; add(CONFIG.arenaRewardPerPlay); }
+  arenaBusy=false; arenaGameState.over=true; render();
+  alert(msg+' +'+CONFIG.arenaRewardPerPlay+' TAP 🎉');
+}
+function arenaLose(msg){ arenaBusy=false; arenaGameState.over=true; render(); if(msg) alert(msg); }
+function arenaStage(html){ var b=document.getElementById('gameResult'); if(b) b.innerHTML=html; return b; }
+
+/* --- Lucky Dice: animated fair roll --- */
 function playDice(g){
-  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('You have used all your plays for today. Come back tomorrow.'); return; }
-  var roll=Math.floor(Math.random()*6)+1;
-  arenaState.plays++; saveArena();
-  if(g==roll){ add(10); document.getElementById('diceResult').textContent='You won! You picked '+g+', roll was '+roll+' +10 TAP'; }
-  else { document.getElementById('diceResult').textContent='You picked '+g+', roll was '+roll+'. Try again!'; }
-  render();
+  if(!arenaCharge()) return;
+  arenaBusy=true; arenaGameState={game:'dice',over:false,pick:g};
+  var faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  var die=document.getElementById('arenaDie'), res=document.getElementById('diceResult');
+  var btns=document.querySelectorAll('.arena-dice-btn');
+  btns.forEach(function(b){b.disabled=true;});
+  if(res) res.textContent='Rolling… you picked '+g;
+  if(die) die.classList.add('rolling');
+  var roll=Math.floor(Math.random()*6)+1, ticks=0;
+  var iv=setInterval(function(){ ticks++; if(die) die.textContent=faces[Math.floor(Math.random()*6)];
+    if(ticks>=9){ clearInterval(iv);
+      if(die){ die.classList.remove('rolling'); die.textContent=faces[roll-1]; }
+      btns.forEach(function(b){b.disabled=false;});
+      arenaGameState.roll=roll;
+      if(g===roll){ if(res) res.textContent='🎉 You picked '+g+', dice rolled '+roll+' — YOU WIN +10 TAP!'; arenaWin('Lucky Dice! You picked '+g+' and rolled '+roll+'. You win!'); }
+      else { if(res) res.textContent='You picked '+g+', dice rolled '+roll+'. No win this time.'; arenaLose(null); }
+    } },90);
+  arenaTimers.push(iv);
 }
+
 function playSimpleGame(name){
-  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today!'); return; }
-  if(name === 'Tap Rush') return startTapRush();
-  if(name === 'Word Search') return startWordSearch();
-  if(name === 'Tic-Tac-Toe') return startTicTacToe();
-  if(name === 'Space Dodger') return startSpaceDodger();
+  if(arenaBusy){ alert('Finish the game you are playing first!'); return; }
+  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today! Come back tomorrow.'); return; }
+  arenaCleanup();
+  if(name==='Tap Rush') return startTapRush();
+  if(name==='Word Search') return startWordSearch();
+  if(name==='Tic-Tac-Toe') return startTicTacToe();
+  if(name==='Space Dodger') return startSpaceDodger();
 }
 
-// --- TAP RUSH ---
+/* --- Tap Rush: 30 taps in 10 seconds --- */
 function startTapRush(){
-  arenaState.plays++; saveArena(); render();
-  let taps = 0;
-  let box = document.getElementById('gameResult');
-  box.innerHTML = "<b>⚡ Tap Rush</b><br>Tap as fast as you can! Need 10 taps in 5 sec to win +10 TAP!<br><br><div style='font-size:28px'>Taps: <span id='tapCount'>0</span></div><br><button class='btn btn-primary' id='tapBtn' style='font-size:24px;padding:16px'>TAP ME! 👆</button><p class='small' id='tapTimer'>Time: 5s</p>";
-  let timeLeft = 5;
-  let timer = setInterval(function(){
-    timeLeft--;
-    let t = document.getElementById('tapTimer');
-    if(t) t.textContent = "Time: " + timeLeft + "s";
-    if(timeLeft <= 0){
-      clearInterval(timer);
-      let btn = document.getElementById('tapBtn');
-      if(btn) btn.disabled = true;
-      if(taps >= 10){
-        add(10);
-        box.innerHTML += "<br><b>You WON! " + taps + " taps! +10 TAP 🎉</b>";
-      } else {
-        box.innerHTML += "<br><b>Too slow! " + taps + " taps. Need 10. Try again!</b>";
-      }
-      render();
-    }
-  }, 1000);
-  document.getElementById('tapBtn').onclick = function(){
-    taps++;
-    let c = document.getElementById('tapCount');
-    if(c) c.textContent = taps;
-  };
+  if(!arenaCharge()) return; arenaBusy=true;
+  var taps=0, target=30, left=10.0;
+  arenaGameState={game:'taprush',over:false,taps:0,target:target};
+  arenaStage('<div class="arena-title">⚡ Tap Rush</div><div class="arena-status">Tap the coin <b>'+target+' times</b> before time finishes!</div>'+
+    '<div class="arena-big"><span id="trCount">0</span> / '+target+'</div>'+
+    '<div class="arena-bar"><div id="trBar"></div></div>'+
+    '<button class="arena-tapbtn" id="trBtn">TAP!</button>'+
+    '<div class="arena-status" id="trTime">⏱️ 10.0s</div>');
+  var btn=document.getElementById('trBtn');
+  if(btn) btn.onclick=function(){ if(arenaGameState.over) return; taps++; arenaGameState.taps=taps;
+    var c=document.getElementById('trCount'); if(c)c.textContent=taps;
+    var bar=document.getElementById('trBar'); if(bar)bar.style.width=Math.min(100,taps/target*100)+'%';
+    if(taps>=target){ arenaCleanup(); arenaGameState.over=true; if(btn)btn.disabled=true;
+      var t=document.getElementById('trTime'); if(t)t.textContent='🏆 Target reached!';
+      arenaWin('Tap Rush complete! '+taps+' taps.'); } };
+  var iv=setInterval(function(){ left=Math.round((left-0.1)*10)/10;
+    var t=document.getElementById('trTime'); if(t)t.textContent='⏱️ '+Math.max(0,left).toFixed(1)+'s';
+    if(left<=0){ arenaCleanup(); arenaGameState.over=true; if(btn)btn.disabled=true;
+      if(t)t.textContent='⏰ Time up! You got '+taps+' / '+target+' taps.';
+      arenaLose('Time up! '+taps+' taps — you needed '+target+'. Try again!'); } },100);
+  arenaTimers.push(iv);
 }
 
-// --- WORD SEARCH ---
+/* --- Word Search: real 8x8 grid, tap letters in order --- */
+var wsWord='', wsGrid=[], wsSel=[], wsCells=[];
 function startWordSearch(){
-  let words = ['TAP','COIN','CASH','LUCKY','WIN','GOLD'];
-  let word = words[Math.floor(Math.random()*words.length)];
-  let options = [...words].sort(()=>Math.random()-0.5).slice(0,4);
-  if(!options.includes(word)) options[0] = word;
-  let box = document.getElementById('gameResult');
-  let html = "<b>🔤 Word Search</b><br>Find the word: <b style='font-size:20px'>" + word + "</b><br>Pick it below to win +10 TAP!<br><br>";
-  options.forEach(function(w){
-    html += '<button class="btn btn-secondary" onclick="finishWordSearch(\''+w+'\',\''+word+'\')">' + w + '</button> ';
-  });
-  box.innerHTML = html;
+  if(!arenaCharge()) return; arenaBusy=true;
+  var words=['GOLD','COIN','LUCKY','ARENA','TAPCASH','WINNER','JACKPOT','BONUS'];
+  wsWord=words[Math.floor(Math.random()*words.length)];
+  var size=8, letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  wsGrid=[]; for(var i=0;i<size*size;i++) wsGrid.push(letters[Math.floor(Math.random()*26)]);
+  var horiz=Math.random()<0.5, maxStart=size-wsWord.length;
+  var r=horiz?Math.floor(Math.random()*size):Math.floor(Math.random()*(maxStart+1));
+  var c=horiz?Math.floor(Math.random()*(maxStart+1)):Math.floor(Math.random()*size);
+  wsCells=[];
+  for(var k=0;k<wsWord.length;k++){ var idx=horiz?r*size+(c+k):(r+k)*size+c; wsGrid[idx]=wsWord[k]; wsCells.push(idx); }
+  wsSel=[]; arenaGameState={game:'wordsearch',over:false,word:wsWord,cells:wsCells.slice()};
+  var html='<div class="arena-title">🔤 Word Search</div><div class="arena-status">Find <b style="color:#ffd94d;font-size:18px">'+wsWord+'</b> — tap its letters in order (across or down).</div><div class="arena-grid8">';
+  for(var j=0;j<wsGrid.length;j++) html+='<button class="arena-cell" id="ws'+j+'" onclick="wsPick('+j+')">'+wsGrid[j]+'</button>';
+  html+='</div><div class="arena-status" id="wsSel">Selected: —</div>'+
+    '<div class="arena-controls"><button class="btn btn-secondary" onclick="wsClear()">Clear</button><button class="btn btn-secondary" onclick="wsGiveUp()">Give up</button></div>';
+  arenaStage(html);
 }
-function finishWordSearch(pick, correct){
-  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today!'); return; }
-  arenaState.plays++; saveArena();
-  if(pick === correct){
-    add(10);
-    document.getElementById('gameResult').innerHTML = "<b>Word Search — You FOUND it! +10 TAP 🎉</b>";
-  } else {
-    document.getElementById('gameResult').innerHTML = "<b>Word Search — Wrong! It was " + correct + "</b>";
+function wsPick(i){
+  if(arenaGameState.over) return;
+  var pos=wsSel.indexOf(i);
+  if(pos===wsSel.length-1 && pos>=0){ wsSel.pop(); }
+  else if(pos>=0){ return; }
+  else {
+    if(wsSel.length){
+      var last=wsSel[wsSel.length-1], lr=Math.floor(last/8), lc=last%8, r=Math.floor(i/8), c=i%8;
+      var ok=(r===lr&&c===lc+1)||(c===lc&&r===lr+1);
+      if(wsSel.length>=2){ var p=wsSel[wsSel.length-2], pr=Math.floor(p/8), pc=p%8;
+        ok = ok && ((lr===pr&&r===lr)||(lc===pc&&c===lc)); }
+      if(!ok){ alert('Letters must join in a straight line, across or down.'); return; }
+    }
+    wsSel.push(i);
   }
-  render();
+  wsPaint();
+  var picked=wsSel.map(function(x){return wsGrid[x];}).join('');
+  if(picked===wsWord){ arenaGameState.over=true;
+    wsSel.forEach(function(x){var el=document.getElementById('ws'+x); if(el)el.classList.add('found');});
+    var s=document.getElementById('wsSel'); if(s)s.textContent='🏆 Found '+wsWord+'!';
+    arenaWin('Word Search! You found '+wsWord+'.'); }
+  else if(wsSel.length>=wsWord.length){ alert('That spells '+picked+' — not '+wsWord+'. Clear and try again, same play!'); }
 }
+function wsPaint(){ for(var j=0;j<64;j++){ var el=document.getElementById('ws'+j); if(el) el.classList.toggle('sel',wsSel.indexOf(j)>=0); }
+  var s=document.getElementById('wsSel'); if(s) s.textContent='Selected: '+(wsSel.map(function(x){return wsGrid[x];}).join('')||'—'); }
+function wsClear(){ if(arenaGameState.over)return; wsSel=[]; wsPaint(); }
+function wsGiveUp(){ if(arenaGameState.over)return; arenaGameState.over=true;
+  wsCells.forEach(function(x){var el=document.getElementById('ws'+x); if(el)el.classList.add('found');});
+  var s=document.getElementById('wsSel'); if(s)s.textContent='The word was '+wsWord+' (highlighted).';
+  arenaLose('The word was '+wsWord+'. Try again next play!'); }
 
-// --- TIC-TAC-TOE ---
-let tttBoard = ["","","","","","","","",""];
+/* --- Tic-Tac-Toe vs smart computer --- */
+var tttBoard=[], tttOver=true;
 function startTicTacToe(){
-  arenaState.plays++; saveArena(); render();
-  tttBoard = ["","","","","","","","",""];
-  renderTTT("Your turn! You are ❌");
+  if(!arenaCharge()) return; arenaBusy=true;
+  tttBoard=['','','','','','','','','']; tttOver=false;
+  arenaGameState={game:'ttt',over:false,board:tttBoard};
+  renderTTT('Your turn! You are ❌ — beat ⭕ to win.',[]);
 }
-function renderTTT(msg){
-  let box = document.getElementById('gameResult');
-  let html = "<b>❌⭕ Tic-Tac-Toe</b><br>" + msg + "<br><br><div style='display:grid;grid-template-columns:repeat(3,50px);gap:5px;justify-content:center'>";
-  for(let i=0;i<9;i++){
-    html += '<button class="btn btn-secondary" style="height:50px;font-size:20px" onclick="tttMove('+i+')">' + (tttBoard[i] || '&nbsp;') + '</button>';
-  }
-  html += "</div>";
-  box.innerHTML = html;
+function renderTTT(msg,winLine){
+  var html='<div class="arena-title">❌⭕ Tic-Tac-Toe</div><div class="arena-status">'+msg+'</div><div class="arena-ttt">';
+  for(var i=0;i<9;i++) html+='<button class="'+(winLine.indexOf(i)>=0?'win':'')+'" onclick="tttMove('+i+')">'+(tttBoard[i]||'&nbsp;')+'</button>';
+  html+='</div>'; arenaStage(html);
+}
+function tttLine(b){ var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(var k=0;k<L.length;k++){ var l=L[k]; if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]]) return {who:b[l[0]],line:l}; } return null; }
+function tttBest(b){
+  function findMove(mark){ var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(var k=0;k<L.length;k++){ var l=L[k], vals=l.map(function(i){return b[i];});
+      if(vals.filter(function(v){return v===mark;}).length===2 && vals.indexOf('')>=0) return l[vals.indexOf('')]; } return -1; }
+  var m=findMove('⭕'); if(m>=0)return m;
+  m=findMove('❌'); if(m>=0)return m;
+  if(!b[4]) return 4;
+  var corners=[0,2,6,8].filter(function(i){return !b[i];});
+  if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
+  var empty=b.map(function(v,i){return v?'':i;}).filter(function(v){return v!=='';});
+  return empty[Math.floor(Math.random()*empty.length)];
 }
 function tttMove(i){
-  if(tttBoard[i] !== "") return;
-  tttBoard[i] = "❌";
-  let w = tttWinner();
-  if(w){ return endTTT(w); }
-  if(!tttBoard.includes("")){ return endTTT("draw"); }
-  // Computer move
-  let empty = [];
-  tttBoard.forEach(function(v,idx){ if(v==="") empty.push(idx); });
-  let c = empty[Math.floor(Math.random()*empty.length)];
-  tttBoard[c] = "⭕";
-  w = tttWinner();
-  if(w){ return endTTT(w); }
-  if(!tttBoard.includes("")){ return endTTT("draw"); }
-  renderTTT("Your turn! You are ❌");
+  if(tttOver||tttBoard[i]) return;
+  tttBoard[i]='❌';
+  var w=tttLine(tttBoard);
+  if(w) return endTTT(w);
+  if(tttBoard.indexOf('')<0) return endTTT(null);
+  renderTTT('Computer is thinking…',[]);
+  var to=setTimeout(function(){ if(tttOver)return;
+    var c=tttBest(tttBoard); if(c>=0) tttBoard[c]='⭕';
+    var w2=tttLine(tttBoard);
+    if(w2) return endTTT(w2);
+    if(tttBoard.indexOf('')<0) return endTTT(null);
+    renderTTT('Your turn! You are ❌',[]);
+  },450);
+  arenaTimers.push(to);
 }
-function tttWinner(){
-  let lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  for(let l of lines){
-    if(tttBoard[l[0]] && tttBoard[l[0]]===tttBoard[l[1]] && tttBoard[l[1]]===tttBoard[l[2]]) return tttBoard[l[0]];
-  }
-  return null;
-}
-function endTTT(result){
-  if(result === "❌"){
-    add(10);
-    renderTTT("You WON! +10 TAP 🎉");
-  } else if(result === "⭕"){
-    renderTTT("Computer won! Try again!");
-  } else {
-    renderTTT("Draw! No win, try again!");
-  }
-  render();
+function endTTT(w){
+  tttOver=true; arenaGameState.over=true;
+  if(w&&w.who==='❌'){ renderTTT('🏆 YOU WIN!',w.line); arenaWin('Tic-Tac-Toe! You beat the computer.'); }
+  else if(w){ renderTTT('⭕ Computer wins this time.',w.line); arenaLose('Computer won Tic-Tac-Toe. Try again!'); }
+  else { renderTTT('🤝 Draw! Nobody wins.',[]); arenaLose('Tic-Tac-Toe draw! No TAP this time.'); }
 }
 
-// --- SPACE DODGER ---
+/* --- Space Dodger: canvas, dodge asteroids, collect 5 coins / survive 20s --- */
+var sdState=null;
 function startSpaceDodger(){
-  let danger = Math.floor(Math.random()*3)+1;
-  let box = document.getElementById('gameResult');
-  box.innerHTML = "<b>🚀 Space Dodger</b><br>An asteroid is coming! Pick a SAFE lane to win +10 TAP!<br><br>" +
-    '<button class="btn btn-secondary" onclick="finishDodger(1,'+danger+')">⬅️ Left</button> ' +
-    '<button class="btn btn-secondary" onclick="finishDodger(2,'+danger+')">⬆️ Middle</button> ' +
-    '<button class="btn btn-secondary" onclick="finishDodger(3,'+danger+')">➡️ Right</button>';
-}
-function finishDodger(pick, danger){
-  if(arenaState.plays >= CONFIG.arenaMaxPlays){ alert('No Arena plays left today!'); return; }
-  arenaState.plays++; saveArena();
-  if(pick === danger){
-    document.getElementById('gameResult').innerHTML = "<b>💥 CRASH! Asteroid was in that lane! Try again!</b>";
-  } else {
-    add(10);
-    document.getElementById('gameResult').innerHTML = "<b>🚀 You DODGED it! +10 TAP 🎉</b><br>Asteroid was in lane " + danger;
+  if(!arenaCharge()) return; arenaBusy=true;
+  arenaStage('<div class="arena-title">🚀 Space Dodger</div><div class="arena-status">Move your ship! Dodge ☄️ asteroids, collect <b>5 🪙 coins</b> or survive <b>20 seconds</b> to win.</div>'+
+    '<canvas class="arena-canvas" id="sdCanvas" width="320" height="360"></canvas>'+
+    '<div class="arena-status" id="sdInfo">🪙 0/5 &nbsp; ⏱️ 20s</div>'+
+    '<div class="arena-controls"><button class="btn btn-secondary" id="sdLeft">⬅️</button><button class="btn btn-secondary" id="sdRight">➡️</button></div>'+
+    '<div class="arena-status">Drag on the screen, use buttons, or arrow keys.</div>');
+  var cv=document.getElementById('sdCanvas'); if(!cv){ arenaLose(null); return; }
+  var ctx=cv.getContext?cv.getContext('2d'):null;
+  sdState={x:160,rocks:[],coins:[],got:0,t0:Date.now(),last:0,spawn:0,coinSpawn:0,over:false,keys:{}};
+  arenaGameState={game:'dodger',over:false,state:sdState};
+  function move(dx){ if(sdState&&!sdState.over) sdState.x=Math.max(22,Math.min(298,sdState.x+dx)); }
+  var bl=document.getElementById('sdLeft'), br=document.getElementById('sdRight');
+  if(bl) bl.onclick=function(){move(-34);};
+  if(br) br.onclick=function(){move(34);};
+  cv.addEventListener('pointermove',function(e){ if(!sdState||sdState.over)return;
+    var rect=cv.getBoundingClientRect(); sdState.x=Math.max(22,Math.min(298,(e.clientX-rect.left)/rect.width*320)); });
+  cv.addEventListener('touchmove',function(e){ if(e.touches&&e.touches[0]){ var rect=cv.getBoundingClientRect();
+    sdState.x=Math.max(22,Math.min(298,(e.touches[0].clientX-rect.left)/rect.width*320)); } e.preventDefault(); },{passive:false});
+  function endDodger(win,msg){ if(sdState.over)return; sdState.over=true; arenaGameState.over=true; arenaCleanup();
+    var info=document.getElementById('sdInfo'); if(info)info.textContent=msg;
+    if(win) arenaWin(msg); else arenaLose(msg); }
+  sdState.end=endDodger;
+  function frame(ts){
+    if(!sdState||sdState.over) return;
+    var dt=Math.min(50,ts-(sdState.last||ts)); sdState.last=ts;
+    var elapsed=(Date.now()-sdState.t0)/1000, left=Math.max(0,20-elapsed);
+    sdState.spawn-=dt; sdState.coinSpawn-=dt;
+    if(sdState.spawn<=0){ sdState.spawn=620; sdState.rocks.push({x:24+Math.random()*272,y:-24,r:15+Math.random()*10,v:2.1+Math.random()*1.4+elapsed*0.045}); }
+    if(sdState.coinSpawn<=0){ sdState.coinSpawn=2100; sdState.coins.push({x:24+Math.random()*272,y:-20,v:2.4}); }
+    var shipY=316;
+    for(var i=sdState.rocks.length-1;i>=0;i--){ var r=sdState.rocks[i]; r.y+=r.v*dt/16.7;
+      if(Math.hypot(r.x-sdState.x,r.y-shipY)<r.r+17) return endDodger(false,'💥 Crash! An asteroid hit your ship.');
+      if(r.y>390) sdState.rocks.splice(i,1); }
+    for(var j=sdState.coins.length-1;j>=0;j--){ var cn=sdState.coins[j]; cn.y+=cn.v*dt/16.7;
+      if(Math.hypot(cn.x-sdState.x,cn.y-shipY)<30){ sdState.coins.splice(j,1); sdState.got++;
+        if(sdState.got>=5) return endDodger(true,'🪙 5 coins collected! You win!'); }
+      else if(cn.y>390) sdState.coins.splice(j,1); }
+    var info=document.getElementById('sdInfo');
+    if(info) info.textContent='🪙 '+sdState.got+'/5   ⏱️ '+left.toFixed(0)+'s';
+    if(ctx){ ctx.fillStyle='#020812'; ctx.fillRect(0,0,320,360);
+      ctx.fillStyle='#ffffff'; for(var s=0;s<36;s++){ ctx.globalAlpha=0.35+((s*37)%10)/16; ctx.fillRect((s*53)%320,((s*97)+ts/28)%360,2,2); } ctx.globalAlpha=1;
+      ctx.font='30px serif'; ctx.textAlign='center';
+      sdState.coins.forEach(function(cn2){ ctx.fillText('🪙',cn2.x,cn2.y); });
+      sdState.rocks.forEach(function(r2){ ctx.font=(r2.r*2)+'px serif'; ctx.fillText('☄️',r2.x,r2.y); });
+      ctx.font='40px serif'; ctx.fillText('🚀',sdState.x,shipY+14);
+    }
+    if(left<=0) return endDodger(true,'🏆 You survived 20 seconds! You win!');
+    arenaRaf=requestAnimationFrame(frame);
   }
-  render();
+  arenaRaf=requestAnimationFrame(frame);
 }
+document.addEventListener('keydown',function(e){
+  if(sdState&&!sdState.over&&arenaGameState.game==='dodger'){
+    if(e.key==='ArrowLeft') sdState.x=Math.max(22,sdState.x-26);
+    if(e.key==='ArrowRight') sdState.x=Math.min(298,sdState.x+26);
+  }
+});
+
 function copyRef(){
   var input=document.getElementById('refLink'); if(!input) return;
   var done=function(){ alert('Link copied!'); };
