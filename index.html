@@ -103,8 +103,8 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 .arena-tapbtn:active{transform:scale(.93)}
 .arena-grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:340px;margin:12px auto}
 .arena-cell{aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,217,77,.3);background:linear-gradient(180deg,#1e4630,#123322);color:#fff;font-weight:900;font-size:16px;cursor:pointer;padding:0}
-.arena-cell.sel{background:linear-gradient(180deg,#ffe27a,#f0a500);color:#4a2c00;transform:scale(1.06)}
-.arena-cell.found{background:linear-gradient(180deg,#2ee06f,#0e7a46);color:#fff}
+.arena-cell.sel{background:linear-gradient(180deg,#fff3b0,#ffc91f 55%,#f0a500) !important;color:#4a2c00 !important;border:2px solid #fff3c4 !important;transform:scale(1.12);box-shadow:0 0 0 2px #f0a500,0 0 18px rgba(255,201,31,.95);position:relative;z-index:2}
+.arena-cell.found{background:linear-gradient(180deg,#2ee06f,#0e7a46) !important;color:#fff !important;border:2px solid #b6ffd2 !important;box-shadow:0 0 16px rgba(46,224,111,.8)}
 .arena-ttt{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:14px auto}
 .arena-ttt button{height:72px;border-radius:16px;border:1px solid rgba(255,217,77,.4);background:linear-gradient(180deg,#1e4630,#0f281b);color:#fff;font-size:34px;cursor:pointer}
 .arena-ttt button.win{background:linear-gradient(180deg,#ffe27a,#f0a500);box-shadow:0 0 22px rgba(255,201,31,.8)}
@@ -811,6 +811,7 @@ function arenaLose(msg){ arenaBusy=false; arenaGameState.over=true; render(); if
 function arenaStage(html){ var b=document.getElementById('gameResult'); if(b){ b.innerHTML=html; try{b.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){} } return b; }
 function arenaQuit(){ arenaCleanup(); arenaBusy=false; arenaGameState.over=true; tttOver=true; if(sdState)sdState.over=true;
   arenaStage('<div class="arena-title">Game closed</div><div class="arena-status">No TAP won. That play is used. Tap a game above to play again.</div>'); render(); }
+function arenaCancelIntro(){ arenaCleanup(); arenaBusy=false; arenaGameState.over=true; arenaStage(''); render(); }
 
 /* --- Lucky Dice: animated fair roll --- */
 function playDice(g){
@@ -847,7 +848,7 @@ function playSimpleGame(name){
   if(!how) return;
   arenaStage('<div class="arena-status" style="font-size:16px;text-align:left">'+how+'<br><br>🏆 Win = <b>+10 TAP</b> &nbsp;•&nbsp; Uses <b>1 play</b> ('+arenaState.plays+'/'+CONFIG.arenaMaxPlays+' used today)</div>'+
     '<div class="arena-controls"><button class="btn" onclick="arenaStartGame(\''+name+'\')">▶️ START GAME</button>'+
-    '<button class="btn btn-secondary" onclick="arenaStage(\'\')">Cancel</button></div>');
+    '<button class="btn btn-secondary" onclick="arenaCancelIntro()">Cancel</button></div>');
 }
 function arenaStartGame(name){
   if(arenaBusy){ alert('Finish the game you are playing first!'); return; }
@@ -897,9 +898,9 @@ function startWordSearch(){
   for(var k=0;k<wsWord.length;k++){ var idx=horiz?r*size+(c+k):(r+k)*size+c; wsGrid[idx]=wsWord[k]; wsCells.push(idx); }
   wsSel=[]; arenaGameState={game:'wordsearch',over:false,word:wsWord,cells:wsCells.slice()};
   var html='<div class="arena-title">🔤 Word Search</div><div class="arena-status">Find <b style="color:#ffd94d;font-size:18px">'+wsWord+'</b> — tap its letters in order, one straight line across ➡️ or down ⬇️. Tap last letter again to undo.</div><div class="arena-grid8">';
-  for(var j=0;j<wsGrid.length;j++) html+='<button class="arena-cell" id="ws'+j+'" onclick="wsPick('+j+')">'+wsGrid[j]+'</button>';
+  for(var j=0;j<wsGrid.length;j++) html+='<button type="button" class="arena-cell" id="ws'+j+'" aria-pressed="false" onclick="wsPick('+j+')">'+wsGrid[j]+'</button>';
   html+='</div><div class="arena-status" id="wsSel">Selected: —</div>'+
-    '<div class="arena-controls"><button class="btn btn-secondary" onclick="wsClear()">Clear</button><button class="btn btn-secondary" onclick="wsGiveUp()">Give up / Quit</button></div>';
+    '<div class="arena-controls"><button type="button" class="btn btn-secondary" onclick="wsClear()">Clear</button><button type="button" class="btn btn-secondary" onclick="wsGiveUp()">Give up</button><button type="button" class="btn btn-secondary" onclick="wsQuit()">Quit game</button></div>';
   arenaStage(html);
 }
 function wsPick(i){
@@ -913,7 +914,7 @@ function wsPick(i){
       var ok=(r===lr&&c===lc+1)||(c===lc&&r===lr+1);
       if(wsSel.length>=2){ var p=wsSel[wsSel.length-2], pr=Math.floor(p/8), pc=p%8;
         ok = ok && ((lr===pr&&r===lr)||(lc===pc&&c===lc)); }
-      if(!ok){ alert('Letters must join in a straight line, across or down.'); return; }
+      if(!ok){ var st=document.getElementById('wsSel'); if(st)st.textContent='⚠️ Letters must join in a straight line across ➡️ or down ⬇️. Selected: '+(wsSel.map(function(x){return wsGrid[x];}).join('')||'—')+' ('+wsSel.length+'/'+wsWord.length+')'; return; }
     }
     wsSel.push(i);
   }
@@ -925,13 +926,16 @@ function wsPick(i){
     arenaWin('Word Search! You found '+wsWord+'.'); }
   else if(wsSel.length>=wsWord.length){ alert('That spells '+picked+' — not '+wsWord+'. Clear and try again, same play!'); }
 }
-function wsPaint(){ for(var j=0;j<64;j++){ var el=document.getElementById('ws'+j); if(el) el.classList.toggle('sel',wsSel.indexOf(j)>=0); }
+function wsPaint(){ for(var j=0;j<64;j++){ var el=document.getElementById('ws'+j); if(el){ var on=wsSel.indexOf(j)>=0; el.classList.toggle('sel',on); el.setAttribute('aria-pressed',on?'true':'false'); el.style.background=on?'linear-gradient(180deg,#fff3b0,#ffc91f 55%,#f0a500)':''; el.style.color=on?'#4a2c00':''; el.style.border=on?'2px solid #fff3c4':''; el.style.boxShadow=on?'0 0 0 2px #f0a500,0 0 18px rgba(255,201,31,.95)':''; el.style.transform=on?'scale(1.12)':''; } }
   var s=document.getElementById('wsSel'); if(s) s.textContent='Selected: '+(wsSel.map(function(x){return wsGrid[x];}).join('')||'—')+'  ('+wsSel.length+'/'+wsWord.length+' letters)'; }
 function wsClear(){ if(arenaGameState.over)return; wsSel=[]; wsPaint(); }
-function wsGiveUp(){ if(arenaGameState.over)return; arenaGameState.over=true;
-  wsCells.forEach(function(x){var el=document.getElementById('ws'+x); if(el)el.classList.add('found');});
-  var s=document.getElementById('wsSel'); if(s)s.textContent='The word was '+wsWord+' (highlighted).';
-  arenaLose('The word was '+wsWord+'. Try again next play!'); }
+function wsGiveUp(){ if(arenaGameState.over)return; arenaGameState.over=true; arenaBusy=false;
+  wsCells.forEach(function(x){var el=document.getElementById('ws'+x); if(el){el.classList.add('found'); el.style.background='linear-gradient(180deg,#2ee06f,#0e7a46)'; el.style.color='#fff';}});
+  var s=document.getElementById('wsSel'); if(s)s.innerHTML='The word was <b>'+wsWord+'</b> (green). No TAP won. That play is used.';
+  var stage=document.getElementById('gameResult'); if(stage){ var d=document.createElement('div'); d.className='arena-controls'; d.innerHTML='<button type="button" class="btn" onclick="wsQuit()">Close game</button>'; stage.appendChild(d); }
+  render(); }
+function wsQuit(){ arenaCleanup(); arenaBusy=false; arenaGameState.over=true; wsSel=[];
+  arenaStage('<div class="arena-title">Game closed</div><div class="arena-status">Word Search closed. No TAP won. That play is used. Tap a game above to play again.</div>'); render(); }
 
 /* --- Tic-Tac-Toe vs smart computer --- */
 var tttBoard=[], tttOver=true;
