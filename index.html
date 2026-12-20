@@ -127,6 +127,39 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 .ref-step b{color:#fff}
 .ref-earned{font-size:34px;font-weight:900;color:#ffd94d;text-align:center;margin:8px 0 2px}
 .ref-example{background:rgba(255,201,31,.1);border:1px dashed rgba(255,217,77,.45);border-radius:14px;padding:12px;text-align:center;color:#eafff2}
+
+/* ===== Withdraw page (Wallet only) ===== */
+.wd-hero{text-align:center;padding:22px 18px 18px}
+.wd-coin{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:radial-gradient(circle at 32% 28%,#fff6be,#ffe27a 35%,#ffc91f 60%,#f0a500 85%,#b96e00);border:4px solid #fff3c4;box-shadow:inset 0 3px 8px rgba(255,255,255,.85),inset 0 -7px 14px rgba(122,72,0,.5),0 12px 26px rgba(0,0,0,.5),0 0 32px rgba(255,201,31,.55)}
+.wd-hero h2{margin:0;font-size:28px;letter-spacing:.5px;color:#ffe9a3}
+.wd-bal{font-size:36px;font-weight:900;color:#fff;margin-top:8px}
+.wd-usd{display:inline-block;margin-top:6px;padding:6px 16px;border-radius:99px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#ffc91f 55%,#f0a500)}
+.wd-label{font-weight:900;color:#ffe9a3;margin:16px 0 8px}
+.wd-amounts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.wd-amt{padding:14px 4px;border-radius:16px;border:1px solid rgba(255,217,77,.4);background:linear-gradient(180deg,#1e4630,#123322);color:#fff;font-weight:900;font-size:17px;cursor:pointer}
+.wd-amt small{display:block;font-size:11px;color:#b9cdc0;margin-top:3px;font-weight:700}
+.wd-amt.sel{background:linear-gradient(180deg,#ffe27a,#ffc91f 55%,#f0a500);color:#4a2c00;border:2px solid #fff3c4;box-shadow:0 8px 20px rgba(240,165,0,.4)}
+.wd-amt.sel small{color:#6e4200}
+.wd-amt:disabled{opacity:.45}
+.wd-custom{margin-top:12px}
+.wd-custom label{font-size:13px;font-weight:800;color:#cfe6d6}
+.wd-custom-row{display:flex;align-items:center;gap:8px;margin-top:6px;background:#0a1a11;border:1px solid rgba(255,217,77,.45);border-radius:14px;padding:0 14px}
+.wd-custom-row span{font-size:20px;font-weight:900;color:#ffd94d}
+.wd-custom-row input{flex:1;margin:0 !important;padding:14px 0 !important;border:0 !important;background:transparent !important;font-size:20px;font-weight:900;outline:none}
+.wd-hint{font-size:13px;margin:8px 2px 0;color:#b9cdc0;line-height:1.45}
+.wd-hint.ok{color:#4ade80;font-weight:800}
+.wd-hint.err{color:#ff9a9a;font-weight:800}
+.wd-nets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wd-net{padding:13px 6px;border-radius:16px;border:1px solid rgba(255,217,77,.4);background:linear-gradient(180deg,#1e4630,#123322);color:#fff;font-weight:900;cursor:pointer}
+.wd-net small{display:block;font-size:11px;color:#b9cdc0;margin-top:3px}
+.wd-net.sel{background:linear-gradient(180deg,#ffe27a,#ffc91f 55%,#f0a500);color:#4a2c00;border:2px solid #fff3c4;box-shadow:0 8px 20px rgba(240,165,0,.4)}
+.wd-net.sel small{color:#6e4200}
+.wd-warn{background:rgba(255,80,80,.12);border:1px solid rgba(255,120,120,.55);border-radius:14px;padding:12px;color:#ffd9d9;font-size:13px;line-height:1.5;margin-top:12px}
+.wd-addr{font-size:13px;word-break:break-all}
+.wd-req{background:rgba(255,201,31,.08);border:1px solid rgba(255,217,77,.35);border-radius:16px;padding:14px;margin-top:10px}
+.wd-req b{color:#ffe9a3}
+.wd-status{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#f0a500)}
+.wd-req .small{word-break:break-all}
 </style>
 </head>
 <body>
@@ -238,17 +271,27 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 <div class="box"><b>💰 Referral earnings</b><div class="ref-earned" id="refEarned">0 TAP</div><p class="small" id="refInfo" style="text-align:center">Total bonus earned from referrals.</p></div>
 </div>
 <div id="walletPage" class="hidden">
-<div class="top"><h2>WALLET</h2><div class="balance" id="balWallet">0 TAP</div><div class="usd" id="usdWallet">$0.00</div></div>
-<div class="box"><b>Withdraw</b><p class="small">USDT (BEP20) on BNB Smart Chain only.</p>
-<input id="walletAddr" placeholder="Your USDT BEP20 address (starts with 0x)">
-<div style="display:flex;gap:8px;margin-top:10px">
-<button class="btn" id="wdFirstBtn" onclick="withdraw(0.5)">Withdraw $0.50</button>
-<button class="btn" onclick="withdraw(1)">Withdraw $1</button>
-<button class="btn" onclick="withdraw(2)">Withdraw $2</button>
+<div class="top wd-hero"><div class="wd-coin">💰</div><h2>Withdraw</h2><p class="small">Cash out your TAP as USDT to your own wallet.</p><div class="wd-bal" id="balWallet">0 TAP</div><div><span class="wd-usd" id="usdWallet">$0.00</span></div><p class="small" style="margin-top:10px">Rate: 5,000 TAP = $1</p></div>
+<div class="box"><b>💸 New withdrawal request</b>
+<div class="wd-label">1. Choose amount</div>
+<div class="wd-amounts">
+<button type="button" class="wd-amt sel" id="wdAmt05" onclick="selectWdAmount(0.5,this)">$0.50<small>2,500 TAP · first only</small></button>
+<button type="button" class="wd-amt" onclick="selectWdAmount(1,this)">$1<small>5,000 TAP</small></button>
+<button type="button" class="wd-amt" onclick="selectWdAmount(2,this)">$2<small>10,000 TAP</small></button>
 </div>
+<div class="wd-custom"><label for="wdCustom">Or type your own amount (USD)</label><div class="wd-custom-row"><span>$</span><input id="wdCustom" type="number" inputmode="decimal" step="0.01" min="0.50" max="3" value="0.50" oninput="onWdCustomInput()" autocomplete="off"></div><p class="wd-hint" id="wdCustomHint"></p></div>
+<div class="wd-label">2. Network</div>
+<div class="wd-nets">
+<div class="wd-net sel">BEP20<small>BNB Smart Chain only</small></div>
+</div>
+<div class="wd-label">3. Your USDT wallet address</div>
+<input id="walletAddr" class="wd-addr" placeholder="Your USDT BEP20 address (starts with 0x)" autocomplete="off" autocapitalize="none" spellcheck="false">
+<div class="wd-warn">⚠️ <b>Check the network carefully!</b> Withdrawals are sent on BEP20 (BNB Smart Chain) only. Make sure your wallet address is a BEP20 address — sending USDT to the wrong network can lose your money forever. Double-check every character before you submit.</div>
+<button class="btn" type="button" id="wdSubmitBtn" onclick="submitWithdraw()">Submit Withdrawal Request</button>
 <p class="small" id="wdMsg"></p>
-<p class="small" id="wdNote">First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day. Rate: 5,000 TAP = $1.</p></div>
-<div class="box"><b>📜 Payout Proofs - real payments</b><p class="small">po*** - $1.00 - 14 Nov 2026<br>jo*** - $1.00 - 14 Nov 2026</p></div>
+<p class="small" id="wdNote">First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day.</p>
+<p class="small">After you submit, your request is <b>Pending</b> until the admin checks and pays it. It is not paid instantly.</p></div>
+<div class="box"><b>📜 My withdrawal requests</b><div id="wdHistory"><p class="small">No withdrawal requests yet.</p></div></div>
 </div>
 <div class="nav">
 <div onclick="show('homePage',this)" class="active">🏠<br>Home</div>
@@ -350,10 +393,12 @@ function render(){
     var adCardsEl = document.getElementById('adCards');
     if(adCardsEl) adCardsEl.innerHTML=html;
 
-    var wdFirst = document.getElementById('wdFirstBtn');
-    if(wdFirst){ if(firstWithdrawDone){ wdFirst.disabled=true; wdFirst.textContent='First $0.50 Used'; } else { wdFirst.disabled=false; wdFirst.textContent='Withdraw $0.50'; } }
+    var wdAmt05 = document.getElementById('wdAmt05');
+    if(wdAmt05){ wdAmt05.disabled = !!firstWithdrawDone; if(firstWithdrawDone && wdAmount===0.5){ wdAmount=1; var wdCustomEl=document.getElementById('wdCustom'); if(wdCustomEl && parseFloat(wdCustomEl.value)===0.5) wdCustomEl.value='1.00'; } }
+    if(typeof updateWdCustomHint==='function') updateWdCustomHint();
     var wdNote = document.getElementById('wdNote');
     if(wdNote) wdNote.textContent = firstWithdrawDone ? 'Minimum withdrawal is now $1 (5,000 TAP). Daily limit: $3 per day. Rate: 5,000 TAP = $1.' : 'First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day. Rate: 5,000 TAP = $1.';
+    if(typeof renderWdHistory==='function') renderWdHistory();
 
     var spinEl = document.getElementById('spinInfo');
     if(spinEl) spinEl.textContent = spins==0 ? '1st Spin FREE - tap SPIN NOW' : 'Next spins = Watch 1 Ad to Spin. Spins used: '+spins;
@@ -1124,19 +1169,114 @@ function shareRef(){
   }catch(e){}
   window.open(shareUrl,'_blank');
 }
-function withdraw(amount){
-  var needTap = amount * CONFIG.tapForOneDollar;
-  if(amount === 0.5 && firstWithdrawDone){ alert('First $0.50 withdrawal already used. Minimum withdrawal is now $1.'); return; }
-  var minUsd = firstWithdrawDone ? 1 : CONFIG.minWithdrawUsd;
-  if(amount < minUsd){ alert('Minimum withdrawal is $'+minUsd.toFixed(2)+'.'); return; }
-  if(withdrawnToday + amount > CONFIG.maxWithdrawUsdPerDay){ alert('Daily limit is $3 per day. You have already withdrawn $'+withdrawnToday+' today.'); return; }
-  if(bal < needTap){ alert('Not enough balance. You need '+needTap.toLocaleString()+' TAP for $'+amount.toFixed(2)+'.'); return; }
-  var addrEl = document.getElementById('walletAddr'); var addr = addrEl ? addrEl.value.trim() : '';
-  if(!addr){ alert('Please enter your USDT BEP20 wallet address.'); return; }
-  if(!addr.startsWith('0x') || addr.length < 20){ alert('Invalid address. Your USDT BEP20 address must start with 0x.'); return; }
-  bal -= needTap; withdrawnToday += amount; if(!firstWithdrawDone){ firstWithdrawDone = true; try{ localStorage.setItem('first_withdraw_done','1'); }catch(e){} } save();
-  document.getElementById('wdMsg').textContent='Withdrawal request sent! $'+amount.toFixed(2)+' USDT (BEP20) will arrive within 24 hours to '+addr+'.';
+var wdAmount = 0.5;
+var wdNetwork = 'BEP20';
+var wdSubmitting = false;
+function wdMinUsd(){ return firstWithdrawDone ? 1 : CONFIG.minWithdrawUsd; }
+function parseWdAmount(raw){
+  var s=String(raw==null?'':raw).trim();
+  if(!s) return {ok:false,error:'Type the amount you want to withdraw, e.g. 1.25'};
+  if(!/^\d+(\.\d{1,2})?$/.test(s)) return {ok:false,error:'Enter a valid amount with up to 2 decimal places, e.g. 1.25'};
+  var amount=Math.round(parseFloat(s)*100)/100;
+  if(!(amount>0)) return {ok:false,error:'Amount must be more than $0.'};
+  return {ok:true,amount:amount};
 }
+function syncWdPresets(amount){
+  var presets=[0.5,1,2];
+  document.querySelectorAll('.wd-amt').forEach(function(b,i){ b.classList.toggle('sel', amount===presets[i]); });
+}
+function updateWdCustomHint(){
+  var input=document.getElementById('wdCustom'); var hint=document.getElementById('wdCustomHint');
+  if(!input || !hint) return;
+  var p=parseWdAmount(input.value);
+  if(!p.ok){ hint.textContent=p.error; hint.className='wd-hint err'; syncWdPresets(null); return; }
+  wdAmount=p.amount; syncWdPresets(p.amount);
+  var needTap=Math.round(p.amount*CONFIG.tapForOneDollar);
+  var minUsd=wdMinUsd(); var remaining=Math.round((CONFIG.maxWithdrawUsdPerDay-withdrawnToday)*100)/100;
+  if(p.amount<minUsd){ hint.textContent='Minimum withdrawal is $'+minUsd.toFixed(2)+' ('+(minUsd*CONFIG.tapForOneDollar).toLocaleString()+' TAP)'+(firstWithdrawDone?' — first $0.50 already used.':'.'); hint.className='wd-hint err'; return; }
+  if(p.amount>remaining){ hint.textContent='Daily limit is $3. You can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'; hint.className='wd-hint err'; return; }
+  if(bal<needTap){ hint.textContent='$'+p.amount.toFixed(2)+' needs '+needTap.toLocaleString()+' TAP — your balance is '+Math.floor(bal).toLocaleString()+' TAP.'; hint.className='wd-hint err'; return; }
+  hint.textContent='$'+p.amount.toFixed(2)+' = '+needTap.toLocaleString()+' TAP'; hint.className='wd-hint ok';
+}
+function onWdCustomInput(){ updateWdCustomHint(); }
+function selectWdAmount(amount, el){
+  if(amount===0.5 && firstWithdrawDone){ alert('First $0.50 withdrawal already used. Minimum withdrawal is now $1.'); return; }
+  wdAmount = amount;
+  var input=document.getElementById('wdCustom'); if(input) input.value=amount.toFixed(2);
+  syncWdPresets(amount);
+  updateWdCustomHint();
+}
+function validWdAddress(addr){
+  return /^0x[0-9a-fA-F]{40}$/.test(addr);
+}
+function getWdRequests(){
+  try{ var r=JSON.parse(localStorage.getItem('withdraw_requests')||'[]'); return Array.isArray(r)?r:[]; }catch(e){ return []; }
+}
+function escWd(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function renderWdHistory(){
+  var el=document.getElementById('wdHistory'); if(!el) return;
+  var reqs=getWdRequests();
+  if(!reqs.length){ el.innerHTML='<p class="small">No withdrawal requests yet.</p>'; return; }
+  el.innerHTML=reqs.slice().reverse().map(function(r){
+    return '<div class="wd-req"><b>$'+Number(r.amount).toFixed(2)+' USDT ('+escWd(r.network)+')</b> <span class="wd-status">'+escWd(r.status)+'</span>'
+      +'<p class="small">'+Number(r.tap).toLocaleString()+' TAP · '+escWd(r.date)+'<br>Request ID: '+escWd(r.id)+'<br>Wallet: '+escWd(r.address)+'</p>'
+      +'<button class="btn btn-secondary" type="button" onclick="sendWdToBot(\''+escWd(r.id)+'\')">✈️ Send request to bot again</button></div>';
+  }).join('');
+}
+function wdRequestText(r){
+  var user='';
+  try{ var u=Telegram.WebApp.initDataUnsafe.user; if(u) user='\nTelegram: '+(u.username?'@'+u.username:'')+' (ID '+u.id+')'; }catch(e){}
+  return '💰 TapCash Arena withdrawal request\nRequest ID: '+r.id+'\nAmount: $'+Number(r.amount).toFixed(2)+' USDT\nNetwork: '+r.network+' (BNB Smart Chain)'+'\nWallet address: '+r.address+'\nTAP deducted: '+Number(r.tap).toLocaleString()+' TAP'+user+'\nStatus: Pending';
+}
+function sendWdToBot(id){
+  var r=getWdRequests().filter(function(x){ return x.id===id; })[0]; if(!r) return;
+  var text=wdRequestText(r);
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).catch(function(){}); }
+    else { var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e2){} document.body.removeChild(ta); }
+  }catch(e){}
+  try{ if(window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.sendData==='function') Telegram.WebApp.sendData(JSON.stringify({type:'withdraw_request',request:r})); }catch(e){}
+  try{
+    if(window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.openTelegramLink==='function'){ Telegram.WebApp.openTelegramLink('https://t.me/tapcash_arena_game_bot'); return; }
+  }catch(e){}
+  window.open('https://t.me/tapcash_arena_game_bot','_blank');
+}
+function submitWithdraw(){
+  if(wdSubmitting) return;
+  var input=document.getElementById('wdCustom');
+  var p=parseWdAmount(input?input.value:wdAmount);
+  if(!p.ok){ alert(p.error); updateWdCustomHint(); return; }
+  var amount=p.amount; wdAmount=amount;
+  var needTap=Math.round(amount*CONFIG.tapForOneDollar);
+  var minUsd=wdMinUsd();
+  if(amount<minUsd){ alert('Minimum withdrawal is $'+minUsd.toFixed(2)+' ('+(minUsd*CONFIG.tapForOneDollar).toLocaleString()+' TAP).'+(firstWithdrawDone?' First $0.50 withdrawal already used.':'')); updateWdCustomHint(); return; }
+  var remaining=Math.round((CONFIG.maxWithdrawUsdPerDay-withdrawnToday)*100)/100;
+  if(amount>remaining){ alert('Daily limit is $3 per day. You have already requested $'+withdrawnToday.toFixed(2)+' today, so you can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'); updateWdCustomHint(); return; }
+  if(bal<needTap){ alert('Not enough balance. You need '+needTap.toLocaleString()+' TAP for $'+amount.toFixed(2)+'. Your balance is '+Math.floor(bal).toLocaleString()+' TAP.'); updateWdCustomHint(); return; }
+  var addrEl=document.getElementById('walletAddr'); var addr=addrEl?addrEl.value.trim():'';
+  if(!addr){ alert('Please enter your USDT '+wdNetwork+' wallet address.'); return; }
+  if(!validWdAddress(addr)){
+    alert('Invalid BEP20 address. A USDT BEP20 (BNB Smart Chain) address starts with 0x and is 42 characters. Withdrawals are BEP20 only — check the network and address carefully.');
+    return;
+  }
+  wdSubmitting=true;
+  var btn=document.getElementById('wdSubmitBtn'); if(btn){ btn.disabled=true; btn.textContent='Submitting...'; }
+  var req={id:'WD-'+Date.now().toString(36).toUpperCase(),amount:amount,tap:needTap,network:wdNetwork,address:addr,status:'Pending',date:new Date().toLocaleString()};
+  bal-=needTap; withdrawnToday+=amount;
+  if(!firstWithdrawDone){ firstWithdrawDone=true; try{ localStorage.setItem('first_withdraw_done','1'); }catch(e){} }
+  var reqs=getWdRequests(); reqs.push(req);
+  try{ localStorage.setItem('withdraw_requests',JSON.stringify(reqs)); }catch(e){}
+  save(); renderWdHistory();
+  var msg=document.getElementById('wdMsg');
+  if(msg) msg.textContent='Request '+req.id+' created: $'+amount.toFixed(2)+' USDT ('+wdNetwork+') is Pending. Opening the bot — paste and send the copied request so the admin receives your wallet address.';
+  alert('Withdrawal request created and Pending.\n\nWe copied your request and will open @tapcash_arena_game_bot. Paste and send it there so the admin receives your wallet address.\n\nYour request is not paid yet — it stays Pending until the admin pays it.');
+  setTimeout(function(){
+    sendWdToBot(req.id);
+    wdSubmitting=false;
+    if(btn){ btn.disabled=false; btn.textContent='Submit Withdrawal Request'; }
+  },600);
+}
+function withdraw(amount){ selectWdAmount(amount,document.querySelectorAll('.wd-amt')[amount===0.5?0:(amount===1?1:2)]); submitWithdraw(); }
 render();
 try{ if(window.Telegram && window.Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); } }catch(e){}
   function startTask(taskId, link) {
