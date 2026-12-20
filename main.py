@@ -1,10 +1,81 @@
+import hashlib
+import hmac
 import json
 import os
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
+from urllib.parse import parse_qsl
 import telebot
 from telebot import types
+
+TOKEN = os.environ.get("BOT_TOKEN", "")
+ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
+BEP20_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+_seen_withdraw_ids = set()
+_seen_lock = threading.Lock()
+
+def verify_init_data(init_data, token):
+    """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
+    if not init_data or not token:
+        return None
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
+        given_hash = pairs.pop("hash", "")
+        if not given_hash:
+            return None
+        check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+        secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+        calc = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calc, given_hash):
+            return None
+        return json.loads(pairs.get("user", "{}"))
+    except Exception:
+        return None
+
+def validate_withdraw_payload(data, token=""):
+    """Validate /api/withdraw JSON. Returns (req, user, error)."""
+    if not isinstance(data, dict):
+        return None, None, "Invalid request."
+    req_id = str(data.get("requestId", "")).strip()
+    wallet = str(data.get("wallet", "")).strip()
+    network = str(data.get("network", "")).strip().upper()
+    try:
+        amount = round(float(data.get("amountUsd")), 2)
+        tap = int(data.get("tap"))
+    except Exception:
+        return None, None, "Invalid amount."
+    if not re.match(r"^WD-[A-Z0-9]{4,32}$", req_id):
+        return None, None, "Invalid request ID."
+    if network != "BEP20":
+        return None, None, "Withdrawals are BEP20 only."
+    if not BEP20_RE.match(wallet):
+        return None, None, "Invalid BEP20 wallet address."
+    if amount < 0.50 or amount > 3.00:
+        return None, None, "Amount must be between $0.50 and $3.00."
+    if tap != round(amount * 5000):
+        return None, None, "TAP amount does not match USD amount."
+    # Identity: verified initData wins; payload id is fallback (e.g. browser test).
+    user = None
+    init_data = str(data.get("initData", "") or "")
+    if init_data:
+        verified = verify_init_data(init_data, token)
+        if not verified or not verified.get("id"):
+            return None, None, "Telegram verification failed. Reopen the app and try again."
+        user = SimpleNamespace(id=int(verified["id"]),
+                               first_name=verified.get("first_name", "Player"),
+                               username=verified.get("username"))
+    else:
+        try:
+            uid = int(data.get("telegramUserId"))
+        except Exception:
+            return None, None, "Open TapCash inside Telegram to withdraw."
+        user = SimpleNamespace(id=uid,
+                               first_name=str(data.get("telegramName", "Player"))[:64] or "Player",
+                               username=(str(data.get("telegramUsername", "")).strip().lstrip("@")[:64] or None))
+    req = {"id": req_id, "amount": amount, "tap": tap, "network": "BEP20", "address": wallet}
+    return req, user, None
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -26,6 +97,46 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"TapCash Bot is running!")
+    def _json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        if self.path.split("?")[0] != "/api/withdraw":
+            self._json(404, {"ok": False, "error": "Not found."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if length <= 0 or length > 16384:
+                raise ValueError("bad length")
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception:
+            self._json(400, {"ok": False, "error": "Invalid request."})
+            return
+        req, user, error = validate_withdraw_payload(data, TOKEN)
+        if error:
+            self._json(400, {"ok": False, "error": error})
+            return
+        with _seen_lock:
+            if req["id"] in _seen_withdraw_ids:
+                self._json(200, {"ok": True, "requestId": req["id"], "status": "Pending", "duplicate": True})
+                return
+            _seen_withdraw_ids.add(req["id"])
+        try:
+            delivered = forward_withdraw_request(req, user)
+        except Exception:
+            delivered = False
+        if not delivered:
+            with _seen_lock:
+                _seen_withdraw_ids.discard(req["id"])
+            self._json(502, {"ok": False, "error": "Could not deliver request to admin. Your TAP was not deducted. Try again later."})
+            return
+        self._json(200, {"ok": True, "requestId": req["id"], "status": "Pending"})
+
     def log_message(self, format, *args):
         pass
 
@@ -35,14 +146,9 @@ def run_server():
 
 threading.Thread(target=run_server, daemon=True).start()
 
-TOKEN = os.environ.get("BOT_TOKEN", "")
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://tapcash-liq6.onrender.com")
 # Owner's numeric Telegram ID. Set ADMIN_ID in Render > Environment.
 # The owner can get it by sending /myid to the bot. Never hard-code the bot token.
-ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
-
-BEP20_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
-
 def parse_withdraw_text(text):
     """Parse the request text the game copies for the user to paste here.
     Returns a dict, or None if this is not a valid withdrawal request."""

@@ -1230,26 +1230,8 @@ function renderWdHistory(){
   el.innerHTML=reqs.slice().reverse().map(function(r){
     return '<div class="wd-req"><b>$'+Number(r.amount).toFixed(2)+' USDT ('+escWd(r.network)+')</b> <span class="wd-status">'+escWd(r.status)+'</span>'
       +'<p class="small">'+Number(r.tap).toLocaleString()+' TAP · '+escWd(r.date)+'<br>Request ID: '+escWd(r.id)+'<br>Wallet: '+escWd(r.address)+'</p>'
-      +'<button class="btn btn-secondary" type="button" onclick="sendWdToBot(\''+escWd(r.id)+'\')">✈️ Send request to bot again</button></div>';
+      +'<p class="small">Admin will message you on Telegram when paid.</p></div>';
   }).join('');
-}
-function wdRequestText(r){
-  var user='';
-  try{ var u=Telegram.WebApp.initDataUnsafe.user; if(u) user='\nTelegram: '+(u.username?'@'+u.username:'')+' (ID '+u.id+')'; }catch(e){}
-  return '💰 TapCash Arena withdrawal request\nRequest ID: '+r.id+'\nAmount: $'+Number(r.amount).toFixed(2)+' USDT\nNetwork: '+r.network+' (BNB Smart Chain)'+'\nWallet address: '+r.address+'\nTAP deducted: '+Number(r.tap).toLocaleString()+' TAP'+user+'\nStatus: Pending';
-}
-function sendWdToBot(id){
-  var r=getWdRequests().filter(function(x){ return x.id===id; })[0]; if(!r) return;
-  var text=wdRequestText(r);
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).catch(function(){}); }
-    else { var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e2){} document.body.removeChild(ta); }
-  }catch(e){}
-  try{ if(window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.sendData==='function') Telegram.WebApp.sendData(JSON.stringify({type:'withdraw_request',request:r})); }catch(e){}
-  try{
-    if(window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.openTelegramLink==='function'){ Telegram.WebApp.openTelegramLink('https://t.me/tapcash_arena_game_bot'); return; }
-  }catch(e){}
-  window.open('https://t.me/tapcash_arena_game_bot','_blank');
 }
 function submitWithdraw(){
   if(wdSubmitting) return;
@@ -1270,21 +1252,37 @@ function submitWithdraw(){
     return;
   }
   wdSubmitting=true;
-  var btn=document.getElementById('wdSubmitBtn'); if(btn){ btn.disabled=true; btn.textContent='Submitting...'; }
+  var btn=document.getElementById('wdSubmitBtn'); if(btn){ btn.disabled=true; btn.textContent='Sending to admin...'; }
   var req={id:'WD-'+Date.now().toString(36).toUpperCase(),amount:amount,tap:needTap,network:wdNetwork,address:addr,status:'Pending',date:new Date().toLocaleString()};
-  bal-=needTap; withdrawnToday+=amount;
-  if(!firstWithdrawDone){ firstWithdrawDone=true; try{ localStorage.setItem('first_withdraw_done','1'); }catch(e){} }
-  var reqs=getWdRequests(); reqs.push(req);
-  try{ localStorage.setItem('withdraw_requests',JSON.stringify(reqs)); }catch(e){}
-  save(); renderWdHistory();
-  var msg=document.getElementById('wdMsg');
-  if(msg) msg.textContent='Request '+req.id+' created: $'+amount.toFixed(2)+' USDT ('+wdNetwork+') is Pending. Opening the bot — paste and send the copied request so the admin receives your wallet address.';
-  alert('Withdrawal request created and Pending.\n\nWe copied your request and will open @tapcash_arena_game_bot. Paste and send it there so the admin receives your wallet address.\n\nYour request is not paid yet — it stays Pending until the admin pays it.');
-  setTimeout(function(){
-    sendWdToBot(req.id);
-    wdSubmitting=false;
-    if(btn){ btn.disabled=false; btn.textContent='Submit Withdrawal Request'; }
-  },600);
+  var tgUser=null, initData='';
+  try{ tgUser=Telegram.WebApp.initDataUnsafe.user||null; initData=Telegram.WebApp.initData||''; }catch(e){}
+  var payload={requestId:req.id,amountUsd:amount,tap:needTap,network:wdNetwork,wallet:addr,
+    telegramUserId:tgUser?tgUser.id:null,
+    telegramName:tgUser?((tgUser.first_name||'')+(tgUser.last_name?' '+tgUser.last_name:'')):'',
+    telegramUsername:tgUser?(tgUser.username||''):'',initData:initData};
+  function wdDone(){ wdSubmitting=false; if(btn){ btn.disabled=false; btn.textContent='Submit Withdrawal Request'; } }
+  fetch('/api/withdraw',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(function(res){ return res.json().catch(function(){ return {ok:false,error:'Server error.'}; })
+      .then(function(data){ return {status:res.status,data:data}; }); })
+    .then(function(r){
+      if(!r.data || !r.data.ok){
+        alert('Withdrawal not sent: '+((r.data&&r.data.error)||'Please try again.')+'\n\nYour TAP was NOT deducted.');
+        wdDone(); return;
+      }
+      bal-=needTap; withdrawnToday+=amount;
+      if(!firstWithdrawDone){ firstWithdrawDone=true; try{ localStorage.setItem('first_withdraw_done','1'); }catch(e){} }
+      var reqs=getWdRequests(); reqs.push(req);
+      try{ localStorage.setItem('withdraw_requests',JSON.stringify(reqs)); }catch(e){}
+      save(); renderWdHistory();
+      var msg=document.getElementById('wdMsg');
+      if(msg) msg.textContent='Request '+req.id+' sent to admin: $'+amount.toFixed(2)+' USDT ('+wdNetwork+') is Pending.';
+      alert('Withdrawal request sent to admin and Pending.\n\nRequest ID: '+req.id+'\nAmount: $'+amount.toFixed(2)+' USDT (BEP20)\n\nIt stays Pending until the admin pays it. You will get a Telegram message when paid.');
+      wdDone();
+    })
+    .catch(function(){
+      alert('Withdrawal not sent: network error. Check your connection and try again.\n\nYour TAP was NOT deducted.');
+      wdDone();
+    });
 }
 function withdraw(amount){ selectWdAmount(amount,document.querySelectorAll('.wd-amt')[amount===0.5?0:(amount===1?1:2)]); submitWithdraw(); }
 render();
