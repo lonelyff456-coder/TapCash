@@ -380,14 +380,7 @@ def withdraw_decision(call):
     if rec is not None and not changed:
         bot.answer_callback_query(call.id, f"Already {rec.get('status')}.")
         return
-    try:
-        bot.send_message(int(user_id),
-                         (f"🎉 Your TapCash withdrawal {req_id} has been SENT. "
-                          "Please check your USDT wallet (BEP20).") if sent else
-                         (f"❌ Your TapCash withdrawal {req_id} was DECLINED by the admin. "
-                          "Your TAP will be refunded in the app."))
-    except Exception:
-        pass
+    # No Telegram message to player: status shows in app withdrawal history.
     bot.answer_callback_query(call.id, f"Marked {status}")
     try:
         bot.edit_message_text(call.message.text + (f"\n\n✅ Marked SENT by admin." if sent

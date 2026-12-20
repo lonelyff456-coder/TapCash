@@ -292,7 +292,7 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 <button class="btn" type="button" id="wdSubmitBtn" onclick="submitWithdraw()">Submit Withdrawal Request</button>
 <p class="small" id="wdMsg"></p>
 <p class="small" id="wdNote">First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day.</p>
-<p class="small">After you submit, your withdrawal will be <b>Pending</b> while it is being processed. The status will then change to <b>Sent</b> or <b>Declined</b> here. You will receive a Telegram notification once it is Sent or Declined.</p></div>
+<p class="small">After you submit, your withdrawal will be <b>Pending</b> while it is being processed. The status will then change to <b>Sent</b> or <b>Declined</b> here. Check your withdrawal history for updates.</p></div>
 <div class="box"><b>📜 My withdrawal requests</b><div id="wdHistory"><p class="small">No withdrawal requests yet.</p></div></div>
 </div>
 <div class="nav">
@@ -1241,7 +1241,7 @@ function renderWdHistory(){
   if(!reqs.length){ el.innerHTML='<p class="small">No withdrawal requests yet.</p>'; return; }
   el.innerHTML=reqs.slice().reverse().map(function(r){
     var st=String(r.status||'Pending'); var cls=st==='Sent'?' sent':(st==='Declined'?' declined':'');
-    var note=st==='Sent'?'✅ Sent. Please check your USDT wallet (BEP20).':(st==='Declined'?'❌ Declined.'+(r.refunded?' Your TAP has been refunded.':''):'Your withdrawal request is being processed. You will receive a Telegram notification once it is Sent or Declined.');
+    var note=st==='Sent'?'✅ Sent. Please check your USDT wallet (BEP20).':(st==='Declined'?'❌ Declined.'+(r.refunded?' Your TAP has been refunded.':''):'Your withdrawal request is being processed. Check your withdrawal history for updates.');
     return '<div class="wd-req"><b>$'+Number(r.amount).toFixed(2)+' USDT ('+escWd(r.network)+')</b> <span class="wd-status'+cls+'">'+escWd(st)+'</span>'
       +'<p class="small">'+Number(r.tap).toLocaleString()+' TAP · '+escWd(r.date)+'<br>Request ID: '+escWd(r.id)+'<br>Wallet: '+escWd(r.address)+'</p>'
       +'<p class="small">'+note+'</p></div>';
@@ -1323,7 +1323,7 @@ function submitWithdraw(){
       save(); renderWdHistory();
       var msg=document.getElementById('wdMsg');
       if(msg) msg.textContent='Withdrawal Pending — $'+amount.toFixed(2)+' USDT ('+wdNetwork+'). Request ID: '+req.id+'.';
-      alert('Withdrawal Pending\n\nYour withdrawal request has been received and is being processed. You will receive a Telegram notification once it is Sent or Declined.\n\nRequest ID: '+req.id+'\nAmount: $'+amount.toFixed(2)+' USDT (BEP20)');
+      alert('Withdrawal Pending\n\nYour withdrawal request has been received and is being processed. Check your withdrawal history for updates.\n\nRequest ID: '+req.id+'\nAmount: $'+amount.toFixed(2)+' USDT (BEP20)');
       wdDone();
     })
     .catch(function(){
