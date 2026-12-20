@@ -92,6 +92,7 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 </div>
 </div>
 <div class="coin" onclick="doTap()" style="width:160px;height:160px;background:radial-gradient(circle,#ffe600,#ffaa00);border:6px solid #fff;box-shadow:0 0 30px #ffcc00;font-size:32px;display:flex;align-items:center;justify-content:center;margin:15px auto;border-radius:50%;cursor:pointer">TAP 🪙</div>
+<div id="tapLeft" style="text-align:center;font-weight:800;color:#ffd54a;margin:4px 0 10px">100 / 100 taps left today</div>
 <div class="box"><b>🎁 Daily Check-in</b><p class="small" id="checkinText">Claim your daily reward.</p><button class="btn" id="checkinBtn" onclick="checkin()">Claim Check-in</button></div>
 <div class="box"><b>✅ Daily Progress</b><p class="small">Complete your tasks today to keep earning.</p><div class="progress"><div id="dailyTaskBar"></div></div></div>
 <div class="box"><b>🏆 Top Earners</b><p class="small">Top earners of the week get bonus TAP rewards. Keep earning every day!</p></div>
@@ -190,10 +191,10 @@ var CONFIG = {
   totalAdsPerDay: 100 // 40+30+30 = 100
 };
 var bal = Math.max(parseFloat(localStorage.getItem('tap_bal'))||0, parseFloat(localStorage.getItem('tapcash_bal'))||0, parseFloat(localStorage.getItem('tapcash_balance'))||0);
-var tapsLeft = parseInt(localStorage.getItem('tap_left')||500);
+var tapsLeft = parseInt(localStorage.getItem('tap_left')||100); if(isNaN(tapsLeft)||tapsLeft>100) tapsLeft=100; if(tapsLeft<0) tapsLeft=0;
 var today = new Date().toDateString();
 var tapsDate = localStorage.getItem('tap_date')||'';
-if(tapsDate!==today){ tapsLeft=500; localStorage.setItem('tap_date',today); }
+if(tapsDate!==today){ tapsLeft=100; localStorage.setItem('tap_date',today); }
 var adsToday = parseInt(localStorage.getItem('ads_today')||0);
 var adCounts; try{ adCounts = JSON.parse(localStorage.getItem('ad_counts')||'{}'); }catch(e){ adCounts = {}; } adCounts = { Monetag: (typeof adCounts.Monetag==='number'?adCounts.Monetag:0), GigaPub: (typeof adCounts.GigaPub==='number'?adCounts.GigaPub:0), TADS: (typeof adCounts.TADS==='number'?adCounts.TADS:0) };
 var spins = parseInt(localStorage.getItem('spins')||0);
@@ -224,7 +225,7 @@ function render(){
     for(var k=0;k<tods.length;k++){ tods[k].textContent='+'+todayEarn.toFixed(0)+' TAP today'; }
 
     var tapLeftEl = document.getElementById('tapLeft');
-    if(tapLeftEl) tapLeftEl.textContent = tapsLeft+' taps left today';
+    if(tapLeftEl) tapLeftEl.textContent = tapsLeft+' / 100 taps left today';
 
     var bar = document.getElementById('dailyTaskBar');
     if(bar){
