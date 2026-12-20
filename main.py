@@ -110,17 +110,17 @@ def validate_withdraw_payload(data, token=""):
         return None, None, "Withdrawals are BEP20 only."
     if not BEP20_RE.match(wallet):
         return None, None, "Invalid BEP20 wallet address."
-    if amount < 0.50 or amount > 3.00:
-        return None, None, "Amount must be between $0.50 and $3.00."
     if tap != round(amount * 5000):
         return None, None, "TAP amount does not match USD amount."
     # Identity: verified initData wins; payload id is fallback (e.g. browser test).
     user = None
+    identity_verified = False
     init_data = str(data.get("initData", "") or "")
     if init_data:
         verified = verify_init_data(init_data, token)
         if not verified or not verified.get("id"):
             return None, None, "Telegram verification failed. Reopen the app and try again."
+        identity_verified = True
         user = SimpleNamespace(id=int(verified["id"]),
                                first_name=verified.get("first_name", "Player"),
                                username=verified.get("username"))
@@ -132,6 +132,12 @@ def validate_withdraw_payload(data, token=""):
         user = SimpleNamespace(id=uid,
                                first_name=str(data.get("telegramName", "Player"))[:64] or "Player",
                                username=(str(data.get("telegramUsername", "")).strip().lstrip("@")[:64] or None))
+    # TEMPORARY admin-only daily withdraw limit $9 for testing; everyone else $3.
+    # Only a Telegram-verified admin identity gets $9 (payload id alone is spoofable).
+    # Remove after testing (back to $3.00 max for everyone).
+    max_amount = 9.00 if (identity_verified and str(user.id) == "8965237944") else 3.00
+    if amount < 0.50 or amount > max_amount:
+        return None, None, f"Amount must be between $0.50 and ${max_amount:.2f}."
     req = {"id": req_id, "amount": amount, "tap": tap, "network": "BEP20", "address": wallet}
     return req, user, None
 

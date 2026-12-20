@@ -409,7 +409,7 @@ function render(){
     if(wdAmt05){ wdAmt05.disabled = !!firstWithdrawDone; if(firstWithdrawDone && wdAmount===0.5){ wdAmount=1; var wdCustomEl=document.getElementById('wdCustom'); if(wdCustomEl && parseFloat(wdCustomEl.value)===0.5) wdCustomEl.value='1.00'; } }
     if(typeof updateWdCustomHint==='function') updateWdCustomHint();
     var wdNote = document.getElementById('wdNote');
-    if(wdNote) wdNote.textContent = firstWithdrawDone ? 'Minimum withdrawal is now $1 (5,000 TAP). Daily limit: $3 per day. Rate: 5,000 TAP = $1.' : 'First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. Daily limit: $3 per day. Rate: 5,000 TAP = $1.';
+    if(wdNote) wdNote.textContent = (firstWithdrawDone ? 'Minimum withdrawal is now $1 (5,000 TAP). ' : 'First withdrawal: $0.50 (2,500 TAP). After that, minimum is $1. ') + 'Daily limit: $' + wdDailyLimitUsd() + ' per day. Rate: 5,000 TAP = $1.';
     if(typeof renderWdHistory==='function') renderWdHistory();
 
     var spinEl = document.getElementById('spinInfo');
@@ -1186,6 +1186,14 @@ var wdAmount = 0.5;
 var wdNetwork = 'BEP20';
 var wdSubmitting = false;
 function wdMinUsd(){ return firstWithdrawDone ? 1 : CONFIG.minWithdrawUsd; }
+// TEMPORARY admin-only daily withdraw limit $9 for testing. Remove after test (back to $3 for everyone).
+function wdDailyLimitUsd(){
+  try{
+    var u=window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user;
+    if(u && String(u.id)==='8965237944') return 9;
+  }catch(e){}
+  return CONFIG.maxWithdrawUsdPerDay;
+}
 function parseWdAmount(raw){
   var s=String(raw==null?'':raw).trim();
   if(!s) return {ok:false,error:'Type the amount you want to withdraw, e.g. 1.25'};
@@ -1205,9 +1213,10 @@ function updateWdCustomHint(){
   if(!p.ok){ hint.textContent=p.error; hint.className='wd-hint err'; syncWdPresets(null); return; }
   wdAmount=p.amount; syncWdPresets(p.amount);
   var needTap=Math.round(p.amount*CONFIG.tapForOneDollar);
-  var minUsd=wdMinUsd(); var remaining=Math.round((CONFIG.maxWithdrawUsdPerDay-withdrawnToday)*100)/100;
+  var minUsd=wdMinUsd(); var dailyLimit=wdDailyLimitUsd(); var remaining=Math.round((dailyLimit-withdrawnToday)*100)/100;
+  input.max=dailyLimit;
   if(p.amount<minUsd){ hint.textContent='Minimum withdrawal is $'+minUsd.toFixed(2)+' ('+(minUsd*CONFIG.tapForOneDollar).toLocaleString()+' TAP)'+(firstWithdrawDone?' — first $0.50 already used.':'.'); hint.className='wd-hint err'; return; }
-  if(p.amount>remaining){ hint.textContent='Daily limit is $3. You can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'; hint.className='wd-hint err'; return; }
+  if(p.amount>remaining){ hint.textContent='Daily limit is $'+dailyLimit+'. You can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'; hint.className='wd-hint err'; return; }
   if(bal<needTap){ hint.textContent='$'+p.amount.toFixed(2)+' needs '+needTap.toLocaleString()+' TAP — your balance is '+Math.floor(bal).toLocaleString()+' TAP.'; hint.className='wd-hint err'; return; }
   hint.textContent='$'+p.amount.toFixed(2)+' = '+needTap.toLocaleString()+' TAP'; hint.className='wd-hint ok';
 }
@@ -1280,8 +1289,8 @@ function submitWithdraw(){
   var needTap=Math.round(amount*CONFIG.tapForOneDollar);
   var minUsd=wdMinUsd();
   if(amount<minUsd){ alert('Minimum withdrawal is $'+minUsd.toFixed(2)+' ('+(minUsd*CONFIG.tapForOneDollar).toLocaleString()+' TAP).'+(firstWithdrawDone?' First $0.50 withdrawal already used.':'')); updateWdCustomHint(); return; }
-  var remaining=Math.round((CONFIG.maxWithdrawUsdPerDay-withdrawnToday)*100)/100;
-  if(amount>remaining){ alert('Daily limit is $3 per day. You have already requested $'+withdrawnToday.toFixed(2)+' today, so you can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'); updateWdCustomHint(); return; }
+  var dailyLimit=wdDailyLimitUsd(); var remaining=Math.round((dailyLimit-withdrawnToday)*100)/100;
+  if(amount>remaining){ alert('Daily limit is $'+dailyLimit+' per day. You have already requested $'+withdrawnToday.toFixed(2)+' today, so you can still withdraw $'+Math.max(remaining,0).toFixed(2)+' today.'); updateWdCustomHint(); return; }
   if(bal<needTap){ alert('Not enough balance. You need '+needTap.toLocaleString()+' TAP for $'+amount.toFixed(2)+'. Your balance is '+Math.floor(bal).toLocaleString()+' TAP.'); updateWdCustomHint(); return; }
   var addrEl=document.getElementById('walletAddr'); var addr=addrEl?addrEl.value.trim():'';
   if(!addr){ alert('Please enter your USDT '+wdNetwork+' wallet address.'); return; }
