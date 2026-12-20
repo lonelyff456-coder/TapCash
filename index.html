@@ -323,6 +323,16 @@ var CONFIG = {
   totalAdsPerDay: 100 // 40+30+30 = 100
 };
 var bal = Math.max(parseFloat(localStorage.getItem('tap_bal'))||0, parseFloat(localStorage.getItem('tapcash_bal'))||0, parseFloat(localStorage.getItem('tapcash_balance'))||0);
+// TEMPORARY admin-only test credit ($10 = 50,000 TAP), once. Remove after withdraw test.
+try{
+  var _tgUid = window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user && Telegram.WebApp.initDataUnsafe.user.id;
+  if(String(_tgUid)==='8965237944' && !localStorage.getItem('test_credit_v1')){
+    bal += 50000;
+    localStorage.setItem('test_credit_v1','1');
+    localStorage.setItem('tap_bal',bal); localStorage.setItem('tapcash_bal',bal); localStorage.setItem('tapcash_balance',bal);
+    setTimeout(function(){ alert('Admin test credit added: +50,000 TAP ($10) for withdrawal testing.'); },600);
+  }
+}catch(e){}
 var tapsLeft = parseInt(localStorage.getItem('tap_left')||100); if(isNaN(tapsLeft)||tapsLeft>100) tapsLeft=100; if(tapsLeft<0) tapsLeft=0;
 var today = new Date().toDateString();
 var tapsDate = localStorage.getItem('tap_date')||'';
