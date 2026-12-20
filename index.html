@@ -76,9 +76,51 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 @keyframes coinGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}
 .tap-pop{position:absolute;top:38px;right:42px;z-index:3;font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 0 #0a7a3e,0 4px 12px rgba(0,0,0,.5);pointer-events:none;animation:tapPop .6s ease-out forwards}
 @keyframes tapPop{0%{opacity:0;transform:translateY(10px) scale(.7)}25%{opacity:1;transform:translateY(0) scale(1.25)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+#tcPopupOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,18,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tcPopupOverlay.show{display:flex;animation:tcFade .22s ease-out}
+#tcPopupCard{width:100%;max-width:340px;text-align:center;padding:26px 22px 20px;border-radius:26px;color:#fff;background:linear-gradient(165deg,#0d3d24 0%,#072416 55%,#04170e 100%);border:2px solid #ffc91f;box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 4px rgba(255,201,31,.18),0 0 42px rgba(255,201,31,.35),inset 0 1px 0 rgba(255,255,255,.25);animation:tcPop .32s cubic-bezier(.2,1.45,.4,1)}
+#tcPopupCoin{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;background:radial-gradient(circle at 32% 28%,#fff6be 0%,#ffe27a 32%,#ffc91f 58%,#f0a500 82%,#b96e00 100%);border:4px solid #fff3c4;box-shadow:inset 0 3px 8px rgba(255,255,255,.85),inset 0 -6px 12px rgba(122,72,0,.55),0 10px 24px rgba(0,0,0,.5),0 0 28px rgba(255,201,31,.65)}
+#tcPopupTitle{font-size:21px;font-weight:900;letter-spacing:.4px;color:#ffd54a;text-shadow:0 2px 10px rgba(0,0,0,.5);margin-bottom:8px}
+#tcPopupMsg{font-size:15.5px;line-height:1.55;color:#eafff2;white-space:pre-line;word-break:break-word;margin-bottom:20px}
+#tcPopupOk{width:100%;padding:14px;border:0;border-radius:16px;font-size:16px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a 0%,#ffc91f 55%,#f0a500 100%);box-shadow:inset 0 1px 0 #fffb,inset 0 -3px 0 rgba(122,72,0,.45),0 10px 22px rgba(240,165,0,.35);cursor:pointer;transition:transform .12s ease,filter .12s ease;-webkit-tap-highlight-color:transparent}
+#tcPopupOk:active{transform:scale(.96);filter:brightness(1.1)}
+@keyframes tcFade{from{opacity:0}to{opacity:1}}
+@keyframes tcPop{0%{opacity:0;transform:scale(.75) translateY(26px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 </style>
 </head>
 <body>
+<div id="tcPopupOverlay" role="dialog" aria-modal="true" aria-labelledby="tcPopupTitle">
+<div id="tcPopupCard">
+<div id="tcPopupCoin">🪙</div>
+<div id="tcPopupTitle">TapCash Arena</div>
+<div id="tcPopupMsg"></div>
+<button id="tcPopupOk" type="button">OK</button>
+</div>
+</div>
+<script>
+(function(){
+  var queue=[], showing=false;
+  var overlay=document.getElementById('tcPopupOverlay');
+  var msgEl=document.getElementById('tcPopupMsg');
+  var okBtn=document.getElementById('tcPopupOk');
+  function next(){
+    if(showing||!queue.length) return;
+    showing=true;
+    msgEl.textContent=queue.shift();
+    overlay.classList.add('show');
+    try{ okBtn.focus(); }catch(e){}
+  }
+  function close(){
+    overlay.classList.remove('show');
+    showing=false;
+    setTimeout(next,60);
+  }
+  okBtn.addEventListener('click',close);
+  overlay.addEventListener('click',function(e){ if(e.target===overlay) close(); });
+  window.showPopup=function(message){ queue.push(String(message==null?'':message)); next(); };
+  window.alert=function(message){ window.showPopup(message); };
+})();
+</script>
 <div id="homePage">
 <div class="top" style="background:linear-gradient(180deg,#ffcc00,#ff9900);color:black;border-radius:0 0 20px 20px;padding:15px">
 <div style="font-weight:800">TAPCASH ARENA</div>
