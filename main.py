@@ -15,6 +15,13 @@ from telebot import types
 TOKEN = os.environ.get("BOT_TOKEN", "")
 ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
 
+# Unlock gate: players must join the Telegram channel (verified by the bot
+# via getChatMember — the bot must be an ADMIN of the channel for this to
+# work) and the WhatsApp channel (honor confirmation in the app).
+TELEGRAM_CHANNEL = os.environ.get("TELEGRAM_CHANNEL", "@TapCashArenaUpdates")
+TELEGRAM_CHANNEL_URL = "https://t.me/TapCashArenaUpdates"
+WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb8spdvBPzjOlSQBDt3p"
+
 # Only ONE Render service may poll the Telegram bot. tapcash-2 is the real
 # Mini App service; the older tapcash-liq6 duplicate must not poll, or
 # Telegram returns 409 Conflict and Sent/Decline buttons can go to the
@@ -154,6 +161,50 @@ def verify_init_data(init_data, token):
     except Exception:
         return None
 
+def check_channel_membership(user_id, bot_obj=None):
+    """Ask Telegram whether user_id is in the TapCash channel.
+
+    Returns (joined, error): joined True/False, or (None, message) when the
+    check itself could not run — most commonly because the bot is not an
+    admin of the channel yet, so Telegram refuses getChatMember."""
+    b = bot_obj if bot_obj is not None else globals().get("bot")
+    if b is None:
+        return None, "Channel check is not available right now. Please try again later."
+    try:
+        member = b.get_chat_member(TELEGRAM_CHANNEL, int(user_id))
+    except Exception as e:
+        desc = str(getattr(e, "description", "") or e).lower()
+        if any(s in desc for s in ("chat not found", "bot is not a member",
+                                   "not enough rights", "member list is inaccessible",
+                                   "chat_admin_required", "have no rights")):
+            return None, ("We could not verify your channel membership yet. "
+                          "The TapCash bot must be added as an admin of "
+                          f"{TELEGRAM_CHANNEL}. Please try again later.")
+        if "user not found" in desc or "participant_id_invalid" in desc:
+            return False, None
+        return None, "Channel check failed. Please check your connection and try again."
+    status = str(getattr(member, "status", "") or "").lower()
+    if status in ("creator", "administrator", "member"):
+        return True, None
+    if status == "restricted":
+        return bool(getattr(member, "is_member", False)), None
+    return False, None  # left / kicked / anything else
+
+def validate_channel_check_payload(data, token=""):
+    """Validate /api/check-channel JSON. Returns (user, error).
+    Identity comes only from HMAC-verified Telegram initData."""
+    if not isinstance(data, dict):
+        return None, "Invalid request."
+    init_data = str(data.get("initData", "") or "")
+    if not init_data:
+        return None, "Open TapCash inside Telegram to unlock the game."
+    verified = verify_init_data(init_data, token)
+    if not verified or not verified.get("id"):
+        return None, "Telegram verification failed. Reopen the app and try again."
+    return SimpleNamespace(id=int(verified["id"]),
+                           first_name=verified.get("first_name", "Player"),
+                           username=verified.get("username")), None
+
 def validate_withdraw_payload(data, token=""):
     """Validate /api/withdraw JSON. Returns (req, user, error)."""
     if not isinstance(data, dict):
@@ -235,7 +286,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if self.path.split("?")[0] != "/api/withdraw":
+        path = self.path.split("?")[0]
+        if path not in ("/api/withdraw", "/api/check-channel"):
             self._json(404, {"ok": False, "error": "Not found."})
             return
         try:
@@ -245,6 +297,18 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length).decode("utf-8"))
         except Exception:
             self._json(400, {"ok": False, "error": "Invalid request."})
+            return
+        if path == "/api/check-channel":
+            user, error = validate_channel_check_payload(data, TOKEN)
+            if error:
+                self._json(400, {"ok": False, "error": error})
+                return
+            joined, check_error = check_channel_membership(user.id)
+            if joined is None:
+                self._json(502, {"ok": False, "error": check_error})
+                return
+            self._json(200, {"ok": True, "joined": joined,
+                             "channel": TELEGRAM_CHANNEL})
             return
         req, user, error = validate_withdraw_payload(data, TOKEN)
         if error:
@@ -379,19 +443,34 @@ bot = telebot.TeleBot(TOKEN)
 def main_menu():
     markup = types.InlineKeyboardMarkup()
     markup.add(
-        types.InlineKeyboardButton("PLAY TAPCASH ARENA", web_app=types.WebAppInfo(url=WEBAPP_URL))
+        types.InlineKeyboardButton("▶️ PLAY TAPCASH ARENA", web_app=types.WebAppInfo(url=WEBAPP_URL))
+    )
+    markup.add(
+        types.InlineKeyboardButton("✈️ Join Telegram Channel", url=TELEGRAM_CHANNEL_URL),
+        types.InlineKeyboardButton("💬 Join WhatsApp Channel", url=WHATSAPP_CHANNEL_URL),
     )
     return markup
 
+def start_text(name):
+    return (
+        "🪙✨ TAPCASH ARENA ✨🪙\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        f"Welcome, {name}! 👋\n\n"
+        "Tap the coin, play Arena games, watch ads and earn TAP every day. 💰\n\n"
+        "🏆 How it works:\n"
+        "👆 Tap & play games to earn TAP\n"
+        "👥 Invite friends and earn 20% bonus\n"
+        "💸 5,000 TAP = $1 USDT (BEP20)\n"
+        "🎁 First withdrawal from just $0.50\n\n"
+        "🔓 To unlock the game, join our Telegram and WhatsApp channels "
+        "inside the app — it takes less than a minute.\n\n"
+        "👇 Press PLAY below to start earning!"
+    )
+
 @bot.message_handler(commands=['start'])
 def start(message):
-    name = message.from_user.first_name
-    text = f"Welcome {name} to TapCash Arena!\n\n"
-    text += "Play the tapping game.\n"
-    text += "Collect Coins and level up.\n"
-    text += "Get bonus Energy.\n\n"
-    text += "Press PLAY below to open the game."
-    bot.send_message(message.chat.id, text, reply_markup=main_menu())
+    name = message.from_user.first_name or "Player"
+    bot.send_message(message.chat.id, start_text(name), reply_markup=main_menu())
 
 @bot.message_handler(commands=['privacy'])
 def privacy(message):

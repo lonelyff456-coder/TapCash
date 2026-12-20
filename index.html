@@ -162,6 +162,29 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 .wd-status.sent{color:#052e16;background:linear-gradient(180deg,#86efac,#22c55e)}
 .wd-status.declined{color:#fff;background:linear-gradient(180deg,#f87171,#dc2626)}
 .wd-req .small{word-break:break-all}
+/* ===== Unlock gate (before home) ===== */
+#unlockOverlay{position:fixed;inset:0;z-index:99998;display:none;overflow-y:auto;padding:26px 18px 40px;background:radial-gradient(120% 55% at 50% 0%,#14532d 0%,#071a10 55%,#030b06 100%)}
+#unlockOverlay.show{display:block;animation:tcFade .25s ease-out}
+.unlock-wrap{max-width:420px;margin:0 auto;text-align:center}
+.unlock-coin{width:104px;height:104px;margin:6px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:radial-gradient(circle at 32% 28%,#fff6be,#ffe27a 35%,#ffc91f 60%,#f0a500 85%,#b96e00);border:5px solid #fff3c4;box-shadow:inset 0 4px 10px rgba(255,255,255,.85),inset 0 -9px 16px rgba(122,72,0,.5),0 16px 34px rgba(0,0,0,.55),0 0 44px rgba(255,201,31,.55);animation:coinGlow 2.6s ease-in-out infinite}
+.unlock-title{font-size:31px;font-weight:900;letter-spacing:.5px;color:#ffe9a3;text-shadow:0 3px 14px rgba(0,0,0,.55);margin:0}
+.unlock-sub{color:#d9f2e2;font-size:15px;line-height:1.55;margin:10px 4px 4px}
+.unlock-rate{display:inline-block;margin-top:8px;padding:7px 18px;border-radius:99px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#ffc91f 55%,#f0a500);box-shadow:0 8px 20px rgba(240,165,0,.35)}
+.unlock-progress{display:flex;gap:8px;margin:22px 0 6px}
+.unlock-progress div{flex:1;height:9px;border-radius:99px;background:#0a1a11;border:1px solid rgba(255,217,77,.3);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
+.unlock-progress div.done{background:linear-gradient(90deg,#16c46a,#ffd94d);border-color:#ffd94d;box-shadow:0 0 14px rgba(255,201,31,.55)}
+.unlock-step{text-align:left;margin-top:16px;padding:18px;border-radius:22px;background:linear-gradient(165deg,#173526,#0d2117);border:1px solid rgba(255,217,77,.35);box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.unlock-step.done{border-color:#22c55e;box-shadow:0 12px 28px rgba(0,0,0,.45),0 0 22px rgba(34,197,94,.35)}
+.unlock-step-head{display:flex;align-items:center;gap:12px}
+.unlock-num{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#f0a500);box-shadow:0 6px 14px rgba(240,165,0,.4)}
+.unlock-step.done .unlock-num{background:linear-gradient(180deg,#86efac,#22c55e);color:#052e16}
+.unlock-step h3{margin:0;font-size:18px;color:#fff}
+.unlock-step p{margin:10px 0 0;color:#b9cdc0;font-size:14px;line-height:1.55}
+.unlock-status{margin-left:auto;flex:0 0 auto;padding:5px 13px;border-radius:99px;font-size:12px;font-weight:900;color:#ffe9a3;background:rgba(255,201,31,.14);border:1px solid rgba(255,217,77,.45)}
+.unlock-step.done .unlock-status{color:#052e16;background:linear-gradient(180deg,#86efac,#22c55e);border-color:#86efac}
+.unlock-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.unlock-btns .btn{margin-top:0;padding:15px 6px;font-size:15px}
+.unlock-note{color:#8fae9c;font-size:12.5px;line-height:1.55;margin-top:20px}
 </style>
 </head>
 <body>
@@ -196,6 +219,41 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
   window.showPopup=function(message){ queue.push(String(message==null?'':message)); next(); };
   window.alert=function(message){ window.showPopup(message); };
 })();
+</script>
+<div id="unlockOverlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+<div class="unlock-wrap">
+<div class="unlock-coin">🔓</div>
+<h1 class="unlock-title" id="unlockTitle">Unlock TapCash Arena</h1>
+<p class="unlock-sub">Welcome! Complete the 2 quick steps below to unlock the game and start earning TAP.</p>
+<div><span class="unlock-rate">🪙 5,000 TAP = $1 USDT</span></div>
+<div class="unlock-progress"><div id="unlockBar1"></div><div id="unlockBar2"></div></div>
+<div class="unlock-step" id="unlockStep1">
+<div class="unlock-step-head"><div class="unlock-num" id="unlockNum1">1</div><h3>✈️ Join Telegram Channel</h3><span class="unlock-status" id="unlockStatus1">Pending</span></div>
+<p>Join <b>@TapCashArenaUpdates</b> for game updates, bonuses and withdrawal announcements. Then come back and tap <b>I Have Joined</b> — we will verify it.</p>
+<div class="unlock-btns">
+<button class="btn" type="button" onclick="unlockJoinTelegram()">Join Channel</button>
+<button class="btn btn-secondary" type="button" id="unlockTgBtn" onclick="unlockVerifyTelegram()">I Have Joined</button>
+</div>
+</div>
+<div class="unlock-step" id="unlockStep2">
+<div class="unlock-step-head"><div class="unlock-num" id="unlockNum2">2</div><h3>💬 Join WhatsApp Channel</h3><span class="unlock-status" id="unlockStatus2">Pending</span></div>
+<p>Join our WhatsApp channel for daily earning tips and important announcements. Then come back and tap <b>I Have Joined</b>.</p>
+<div class="unlock-btns">
+<button class="btn" type="button" onclick="unlockJoinWhatsApp()">Join Channel</button>
+<button class="btn btn-secondary" type="button" id="unlockWaBtn" onclick="unlockConfirmWhatsApp()">I Have Joined</button>
+</div>
+</div>
+<p class="unlock-note">🔒 Both steps must be completed before the game opens. Your unlock is saved on this device, so you only do this once.</p>
+</div>
+</div>
+<script>
+/* Show the gate immediately (before home paints) for players who have
+   not unlocked yet; returning unlocked players skip straight to home. */
+try{
+  var _u=localStorage.getItem('tapcash_unlocked_v1')==='1' ||
+    (localStorage.getItem('tapcash_unlock_tg_v1')==='1' && localStorage.getItem('tapcash_unlock_wa_v1')==='1');
+  if(!_u) document.getElementById('unlockOverlay').classList.add('show');
+}catch(e){ document.getElementById('unlockOverlay').classList.add('show'); }
 </script>
 <div id="homePage">
 <div class="top" style="background:linear-gradient(180deg,#ffcc00,#ff9900);color:black;border-radius:0 0 20px 20px;padding:15px">
@@ -1351,6 +1409,106 @@ function submitWithdraw(){
     });
 }
 function withdraw(amount){ selectWdAmount(amount,document.querySelectorAll('.wd-amt')[amount===0.5?0:(amount===1?1:2)]); submitWithdraw(); }
+/* ===== Unlock gate: Telegram channel (verified) + WhatsApp (honor) ===== */
+var UNLOCK_TG_URL='https://t.me/TapCashArenaUpdates';
+var UNLOCK_WA_URL='https://whatsapp.com/channel/0029Vb8spdvBPzjOlSQBDt3p';
+function unlockGet(k){ try{ return localStorage.getItem(k)==='1'; }catch(e){ return false; } }
+function unlockSet(k){ try{ localStorage.setItem(k,'1'); }catch(e){} }
+function unlockState(){
+  return { tg:unlockGet('tapcash_unlock_tg_v1'),
+           wa:unlockGet('tapcash_unlock_wa_v1'),
+           waClicked:unlockGet('tapcash_unlock_wa_clicked_v1'),
+           unlocked:unlockGet('tapcash_unlocked_v1') };
+}
+function renderUnlock(){
+  var s=unlockState();
+  var step1=document.getElementById('unlockStep1'), step2=document.getElementById('unlockStep2');
+  if(!step1||!step2) return s;
+  step1.classList.toggle('done',s.tg); step2.classList.toggle('done',s.wa);
+  document.getElementById('unlockNum1').textContent=s.tg?'✓':'1';
+  document.getElementById('unlockNum2').textContent=s.wa?'✓':'2';
+  document.getElementById('unlockStatus1').textContent=s.tg?'✅ Joined':'Pending';
+  document.getElementById('unlockStatus2').textContent=s.wa?'✅ Joined':'Pending';
+  document.getElementById('unlockBar1').classList.toggle('done',s.tg);
+  document.getElementById('unlockBar2').classList.toggle('done',s.wa);
+  var tgBtn=document.getElementById('unlockTgBtn'), waBtn=document.getElementById('unlockWaBtn');
+  if(tgBtn){ tgBtn.disabled=s.tg; tgBtn.textContent=s.tg?'✅ Verified':'I Have Joined'; }
+  if(waBtn){ waBtn.disabled=s.wa; waBtn.textContent=s.wa?'✅ Joined':'I Have Joined'; }
+  return s;
+}
+function maybeUnlockDone(){
+  var s=renderUnlock();
+  if(s.tg&&s.wa){
+    unlockSet('tapcash_unlocked_v1');
+    var ov=document.getElementById('unlockOverlay');
+    if(ov) ov.classList.remove('show');
+    if(typeof show==='function'){ var homeNav=document.querySelector('.nav div'); show('homePage',homeNav); }
+    alert('🎉 Welcome to TapCash Arena!\n\nBoth channels joined — the game is now unlocked. Start tapping and earning TAP!');
+    return true;
+  }
+  return false;
+}
+function unlockJoinTelegram(){
+  try{
+    if(window.Telegram&&Telegram.WebApp&&typeof Telegram.WebApp.openTelegramLink==='function'){
+      Telegram.WebApp.openTelegramLink(UNLOCK_TG_URL); return;
+    }
+  }catch(e){}
+  window.open(UNLOCK_TG_URL,'_blank');
+}
+function unlockJoinWhatsApp(){
+  unlockSet('tapcash_unlock_wa_clicked_v1');
+  try{
+    if(window.Telegram&&Telegram.WebApp&&typeof Telegram.WebApp.openLink==='function'){
+      Telegram.WebApp.openLink(UNLOCK_WA_URL); return;
+    }
+  }catch(e){}
+  window.open(UNLOCK_WA_URL,'_blank');
+}
+function unlockVerifyTelegram(){
+  var s=unlockState(); if(s.tg){ maybeUnlockDone(); return; }
+  var initData='';
+  try{ initData=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||''; }catch(e){}
+  if(!initData){ alert('Please open TapCash Arena inside Telegram so we can verify your channel membership.'); return; }
+  var btn=document.getElementById('unlockTgBtn');
+  if(btn){ btn.disabled=true; btn.textContent='Checking...'; }
+  function done(){ if(btn&&!unlockState().tg){ btn.disabled=false; btn.textContent='I Have Joined'; } }
+  fetch('/api/check-channel',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:initData})})
+    .then(function(res){ return res.json().catch(function(){ return {ok:false,error:'Server error.'}; }); })
+    .then(function(data){
+      if(data&&data.ok&&data.joined){
+        unlockSet('tapcash_unlock_tg_v1');
+        if(!maybeUnlockDone()) alert('✅ Telegram channel verified!\n\nOne step left: join our WhatsApp channel to unlock the game.');
+      }else if(data&&data.ok&&!data.joined){
+        alert('Please make sure you join our Telegram channel first.');
+      }else{
+        alert((data&&data.error)||'We could not verify your membership. Please try again.');
+      }
+      done();
+    })
+    .catch(function(){ alert('Network error. Check your connection and tap I Have Joined again.'); done(); });
+}
+function unlockConfirmWhatsApp(){
+  var s=unlockState(); if(s.wa){ maybeUnlockDone(); return; }
+  if(!s.waClicked){
+    alert('Please tap Join Channel and join our WhatsApp channel first, then tap I Have Joined.');
+    return;
+  }
+  unlockSet('tapcash_unlock_wa_v1');
+  if(!maybeUnlockDone()) alert('✅ WhatsApp channel confirmed!\n\nOne step left: join and verify our Telegram channel to unlock the game.');
+}
+function initUnlockGate(){
+  var s=renderUnlock();
+  var ov=document.getElementById('unlockOverlay'); if(!ov) return;
+  if(s.unlocked||(s.tg&&s.wa)){
+    unlockSet('tapcash_unlocked_v1');
+    ov.classList.remove('show');
+  }else{
+    ov.classList.add('show');
+  }
+}
+initUnlockGate();
 render();
 try{ if(window.Telegram && window.Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); } }catch(e){}
   function startTask(taskId, link) {
