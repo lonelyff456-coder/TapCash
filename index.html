@@ -1251,12 +1251,28 @@ var wdPolling=false;
 function pollWdStatus(){
   if(wdPolling) return;
   var reqs=getWdRequests();
-  var pending=reqs.filter(function(r){ return r.status==='Pending'; });
-  if(!pending.length) return;
-  wdPolling=true;
   var changed=false, msgs=[];
+  // Safety: a locally-Declined request that was never refunded (e.g. app
+  // closed mid-update) gets its TAP back here, exactly once.
+  reqs.forEach(function(r){
+    if(r.status==='Declined' && !r.refunded){
+      r.refunded=true; bal+=Number(r.tap)||0; changed=true;
+      withdrawnToday=Math.max(0,Math.round((withdrawnToday-(Number(r.amount)||0))*100)/100);
+      msgs.push('❌ Withdrawal '+r.id+' was Declined.\n\n'+Number(r.tap).toLocaleString()+' TAP has been refunded to your balance.');
+    }
+  });
+  var pending=reqs.filter(function(r){ return r.status==='Pending'; });
+  if(!pending.length){
+    if(changed){
+      try{ localStorage.setItem('withdraw_requests',JSON.stringify(reqs)); }catch(e){}
+      save(); renderWdHistory();
+      msgs.forEach(function(m){ alert(m); });
+    }
+    return;
+  }
+  wdPolling=true;
   Promise.all(pending.map(function(r){
-    return fetch('/api/withdraw/status?requestId='+encodeURIComponent(r.id))
+    return fetch('/api/withdraw/status?requestId='+encodeURIComponent(r.id)+'&t='+Date.now(),{cache:'no-store'})
       .then(function(res){ return res.json().catch(function(){ return null; }); })
       .then(function(data){
         if(!data || !data.ok || !data.status || data.status==='Pending') return;
@@ -1279,7 +1295,10 @@ function pollWdStatus(){
     }
   });
 }
-setInterval(function(){ pollWdStatus(); },15000);
+setInterval(function(){ pollWdStatus(); },10000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) pollWdStatus(); });
+window.addEventListener('focus',function(){ pollWdStatus(); });
+pollWdStatus();
 function submitWithdraw(){
   if(wdSubmitting) return;
   var input=document.getElementById('wdCustom');

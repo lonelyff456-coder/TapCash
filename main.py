@@ -67,12 +67,29 @@ def remove_withdraw_request(req_id):
         _seen_withdraw_ids.discard(req_id)
         _save_withdraw_store()
 
-def set_withdraw_status(req_id, status):
-    """Returns (record, changed). changed=False if already decided/unknown."""
+def set_withdraw_status(req_id, status, user_id=None, amount=None, address=None):
+    """Returns (record, changed). changed=False if already decided.
+
+    Unknown IDs (store wiped by a Render redeploy) get a recovered record
+    with the decided status, so /api/withdraw/status can answer the app
+    poll instead of 404ing forever and leaving the request Pending."""
     with _store_lock:
         rec = _withdraw_requests.get(req_id)
         if not rec:
-            return None, False
+            try:
+                amt = round(float(amount), 2) if amount is not None else 0.0
+            except Exception:
+                amt = 0.0
+            rec = {"id": req_id, "amount": amt, "tap": round(amt * 5000),
+                   "network": "BEP20", "address": address or "",
+                   "status": status,
+                   "userId": int(user_id) if str(user_id or "").isdigit() else user_id,
+                   "name": "Player", "username": None,
+                   "date": _today_lagos(), "recovered": True}
+            _withdraw_requests[req_id] = rec
+            _seen_withdraw_ids.add(req_id)
+            _save_withdraw_store()
+            return rec, True
         if rec.get("status") != "Pending":
             return rec, False
         rec["status"] = status
@@ -212,6 +229,7 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-type", "application/json")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -410,6 +428,21 @@ def web_app_data(message):
 def pasted_withdraw_request(message):
     handle_withdraw_request(parse_withdraw_text(message.text), message)
 
+@bot.message_handler(commands=['wddecline', 'wdsent'])
+def withdraw_decision_command(message):
+    """Admin recovery for requests decided before the store-wipe fix:
+    /wddecline WD-XXXX or /wdsent WD-XXXX recreates the status record
+    so the player's app syncs (and refunds TAP on Declined)."""
+    if not ADMIN_ID or str(message.from_user.id) != ADMIN_ID:
+        return
+    parts = (message.text or "").split()
+    if len(parts) != 2 or not re.match(r"^WD-[A-Z0-9]{4,32}$", parts[1].strip().upper()):
+        bot.reply_to(message, "Usage: /wddecline WD-REQUESTID  or  /wdsent WD-REQUESTID")
+        return
+    status = "Declined" if parts[0].lower().startswith("/wddecline") else "Sent"
+    rec, changed = set_withdraw_status(parts[1].strip().upper(), status)
+    bot.reply_to(message, f"{'Marked' if changed else 'Already'} {rec.get('status')}: {rec['id']}")
+
 @bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_sent:", "wd_decline:", "wd_paid:", "wd_reject:")))
 def withdraw_decision(call):
     if not ADMIN_ID or str(call.from_user.id) != ADMIN_ID:
@@ -418,7 +451,15 @@ def withdraw_decision(call):
     action, user_id, req_id = call.data.split(":", 2)
     sent = action in ("wd_sent", "wd_paid")
     status = "Sent" if sent else "Declined"
-    rec, changed = set_withdraw_status(req_id, status)
+    # Recover amount/address from the admin message so a record can be
+    # recreated if a redeploy wiped the store before this decision.
+    msg_text = getattr(call.message, "text", "") or ""
+    amt_m = re.search(r"Amount:\s*\$([0-9]+(?:\.[0-9]{1,2})?)", msg_text)
+    addr_m = re.search(r"0x[0-9a-fA-F]{40}", msg_text)
+    rec, changed = set_withdraw_status(
+        req_id, status, user_id=user_id,
+        amount=float(amt_m.group(1)) if amt_m else None,
+        address=addr_m.group(0) if addr_m else None)
     if rec is not None and not changed:
         bot.answer_callback_query(call.id, f"Already {rec.get('status')}.")
         return
