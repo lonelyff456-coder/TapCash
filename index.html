@@ -413,13 +413,18 @@ function startAdTimer(name){
 function triggerOnClickA_supportive(){
   console.log("OnClickA supportive pop after main ad");
 }
+function gatedAdReward(name, startedAt){
+  if(Date.now() - startedAt >= 8000){ completeAd(name); }
+  else { alert('Watch the ad for at least 8 seconds to earn TAP.'); }
+}
 function watchAd(name){
   // === GIGAPUB ADS ONLY - No sign-up, video ad only ===
   if(name=='GigaPub'){
     var sr=document.getElementById('spinResult'); if(sr) sr.innerText = 'Loading GigaPub Ad...';
     if(typeof window.showGiga !== 'function'){ alert('GigaPub ad not loaded yet. Close and open app again.'); return; }
+    var gigaStartedAt = Date.now();
     Promise.resolve(window.showGiga())
-    .then(function(){ completeAd('GigaPub'); })
+    .then(function(){ gatedAdReward('GigaPub', gigaStartedAt); })
     .catch(function(){ alert('GigaPub ad not completed. Try again.'); });
     return;
   }
@@ -430,9 +435,9 @@ function watchAd(name){
       alert('Monetag not loaded yet. Close and open app again.');
       return;
     }
-    // No more fake "No ad" alert here
+    var monetagStartedAt = Date.now();
     Promise.resolve(show_12265858()).then(function(){
-      completeAd(name);
+      gatedAdReward(name, monetagStartedAt);
     }).catch(function(){
       alert('No ad available right now. Please try again.');
     });
