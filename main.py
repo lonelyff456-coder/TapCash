@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -308,13 +309,15 @@ def forward_withdraw_request(req, user):
     if not ADMIN_ID:
         return False
     username = ("@" + user.username) if getattr(user, "username", None) else "(no username)"
+    # HTML parse mode so the wallet address is <code> = tap-to-copy in
+    # Telegram (no manual copying mistakes). Escape all user-supplied fields.
     text = (
         "💰 New TapCash withdrawal request\n\n"
-        f"Request ID: {req['id']}\n"
+        f"Request ID: {html.escape(str(req['id']))}\n"
         f"Amount: ${req['amount']:.2f} USDT\n"
         "Network: BEP20 (BNB Smart Chain)\n"
-        f"Wallet address: {req['address']}\n"
-        f"From: {user.first_name} {username}\n"
+        f"Wallet address (tap to copy):\n<code>{html.escape(str(req['address']))}</code>\n"
+        f"From: {html.escape(str(user.first_name or ''))} {html.escape(username)}\n"
         f"Telegram ID: {user.id}\n\n"
         "Check the address and network carefully before paying. "
         "Tap Sent only after you have actually sent the USDT. Tap Decline if you will not pay this request."
@@ -324,7 +327,7 @@ def forward_withdraw_request(req, user):
         types.InlineKeyboardButton("✅ Sent", callback_data=f"wd_sent:{user.id}:{req['id'][:40]}"),
         types.InlineKeyboardButton("❌ Decline", callback_data=f"wd_decline:{user.id}:{req['id'][:40]}"),
     )
-    bot.send_message(int(ADMIN_ID), text, reply_markup=markup)
+    bot.send_message(int(ADMIN_ID), text, reply_markup=markup, parse_mode="HTML")
     return True
 
 def handle_withdraw_request(req, message):
