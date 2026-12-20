@@ -112,6 +112,21 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 .arena-controls{display:flex;gap:10px;justify-content:center}
 .arena-controls .btn{width:auto;flex:1;margin-top:6px;padding:14px 0;font-size:20px}
 .game-card small{display:block;color:#b9cdc0;font-size:11px;margin-top:4px;line-height:1.35}
+/* ===== Referral page (Friends only) ===== */
+.ref-hero{text-align:center;padding:22px 18px 18px}
+.ref-coin{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:radial-gradient(circle at 32% 28%,#fff6be,#ffe27a 35%,#ffc91f 60%,#f0a500 85%,#b96e00);border:4px solid #fff3c4;box-shadow:inset 0 3px 8px rgba(255,255,255,.85),inset 0 -7px 14px rgba(122,72,0,.5),0 12px 26px rgba(0,0,0,.5),0 0 32px rgba(255,201,31,.55)}
+.ref-hero h2{margin:0;font-size:28px;letter-spacing:.5px;color:#ffe9a3}
+.ref-rate{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:99px;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#ffc91f 55%,#f0a500);box-shadow:0 6px 16px rgba(240,165,0,.35)}
+.ref-link{font-size:13px;text-align:center;color:#ffe9a3 !important;word-break:break-all}
+.ref-code{text-align:center;font-size:15px;color:#d9f2e2;margin-top:10px}
+.ref-code b{color:#ffd94d;letter-spacing:1px}
+.ref-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ref-steps{display:grid;gap:12px;margin-top:12px}
+.ref-step{display:flex;gap:12px;align-items:flex-start;text-align:left}
+.ref-num{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#f0a500);box-shadow:0 5px 12px rgba(240,165,0,.35)}
+.ref-step b{color:#fff}
+.ref-earned{font-size:34px;font-weight:900;color:#ffd94d;text-align:center;margin:8px 0 2px}
+.ref-example{background:rgba(255,201,31,.1);border:1px dashed rgba(255,217,77,.45);border-radius:14px;padding:12px;text-align:center;color:#eafff2}
 </style>
 </head>
 <body>
@@ -213,9 +228,14 @@ input,select{background:#0a1a11 !important;color:#fff !important;border:1px soli
 </div><div id="gameResult" class="arena-stage"></div></div>
 </div>
 <div id="friendsPage" class="hidden">
-<div class="top"><h2>FRIENDS</h2><p class="small">Invite friends and earn 20% of what they earn, forever.</p></div>
-<div class="box"><b>Your Link</b><input id="refLink" readonly value="https://t.me/tapcash_arena_game_bot?start=YOUR_ID"><button class="btn" onclick="copyRef()">Copy Invite Link</button></div>
-<div class="box"><b>Referral Earnings</b><p class="small" id="refInfo">You have earned 0 TAP from referrals.</p></div>
+<div class="top ref-hero"><div class="ref-coin">👥</div><h2>Invite &amp; Earn</h2><p class="small">Invite your friends to TapCash Arena and earn a bonus when they earn.</p><div class="ref-rate">🎁 You earn 20% bonus</div></div>
+<div class="box"><b>🔗 Your personal invite link</b><input id="refLink" class="ref-link" readonly value="Loading your link..."><p class="ref-code">Your referral code: <b id="refCode">...</b></p><div class="ref-actions"><button class="btn" type="button" onclick="copyRef()">📋 Copy Link</button><button class="btn btn-secondary" type="button" onclick="shareRef()">✈️ Share on Telegram</button></div></div>
+<div class="box"><b>⭐ How it works</b><div class="ref-steps">
+<div class="ref-step"><div class="ref-num">1</div><div><b>Share your link</b><p class="small">Send your personal link to a friend on Telegram.</p></div></div>
+<div class="ref-step"><div class="ref-num">2</div><div><b>Your friend joins</b><p class="small">They open TapCash Arena from your link and start earning TAP.</p></div></div>
+<div class="ref-step"><div class="ref-num">3</div><div><b>You earn 20% bonus</b><p class="small">You receive a 20% bonus based on what your friend earns. Your friend keeps their full earnings — nothing is taken from them.</p></div></div>
+</div><p class="ref-example">Example: your friend earns <b>100 TAP</b> → you earn <b>20 TAP</b> bonus.</p></div>
+<div class="box"><b>💰 Referral earnings</b><div class="ref-earned" id="refEarned">0 TAP</div><p class="small" id="refInfo" style="text-align:center">Total bonus earned from referrals.</p></div>
 </div>
 <div id="walletPage" class="hidden">
 <div class="top"><h2>WALLET</h2><div class="balance" id="balWallet">0 TAP</div><div class="usd" id="usdWallet">$0.00</div></div>
@@ -303,7 +323,7 @@ function render(){
     }
 
     var refEl = document.getElementById('refInfo');
-    if(refEl) refEl.textContent = 'You have earned ' + referralEarned.toFixed(0) + ' TAP from referrals. You earn 20% of your friends earnings.';
+    if(refEl) refEl.textContent = 'Total bonus earned from referrals.'; var refEarnedEl=document.getElementById('refEarned'); if(refEarnedEl) refEarnedEl.textContent=referralEarned.toFixed(0)+' TAP';
 
     var checkinTextEl = document.getElementById('checkinText');
     if(checkinTextEl) checkinTextEl.textContent = 'Claim your daily reward.';
@@ -1053,11 +1073,56 @@ document.addEventListener('keydown',function(e){
   }
 });
 
+function getRefCode(){
+  try{
+    var tg=window.Telegram&&Telegram.WebApp;
+    var uid=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id;
+    if(uid) return String(uid);
+  }catch(e){}
+  var code='';
+  try{ code=localStorage.getItem('tapcash_ref_code')||''; }catch(e){}
+  if(!/^[A-Za-z0-9]{6,16}$/.test(code)){
+    var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; code='';
+    for(var i=0;i<8;i++) code+=chars.charAt(Math.floor(Math.random()*chars.length));
+    try{ localStorage.setItem('tapcash_ref_code',code); }catch(e){}
+  }
+  return code;
+}
+function getRefLink(){ return 'https://t.me/tapcash_arena_game_bot/tapcash?startapp=ref_'+encodeURIComponent(getRefCode()); }
+function captureReferral(){
+  try{
+    if(localStorage.getItem('invited_by')) return;
+    var param='';
+    var tg=window.Telegram&&Telegram.WebApp;
+    if(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param) param=String(tg.initDataUnsafe.start_param);
+    if(!param){ var q=new URLSearchParams(window.location.search); param=q.get('tgWebAppStartParam')||q.get('startapp')||q.get('start')||''; }
+    var m=String(param).match(/^ref_([A-Za-z0-9]{3,32})$/);
+    if(!m) return;
+    if(m[1]===getRefCode()) return;
+    localStorage.setItem('invited_by',m[1]);
+  }catch(e){}
+}
+function initReferral(){
+  captureReferral();
+  var input=document.getElementById('refLink'); if(input) input.value=getRefLink();
+  var codeEl=document.getElementById('refCode'); if(codeEl) codeEl.textContent=getRefCode();
+}
 function copyRef(){
   var input=document.getElementById('refLink'); if(!input) return;
-  var done=function(){ alert('Link copied!'); };
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(input.value).then(done).catch(function(){ input.select(); try{document.execCommand('copy');}catch(e){} done(); }); }
-  else { input.select(); try{document.execCommand('copy');}catch(e){} done(); }
+  if(!input.value||input.value.indexOf('startapp=ref_')<0) input.value=getRefLink();
+  var done=function(){ alert('Invite link copied! Send it to your friends.'); };
+  var fallback=function(){ input.focus(); input.select(); try{input.setSelectionRange(0,input.value.length);}catch(e){} try{document.execCommand('copy');}catch(e){} done(); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(input.value).then(done).catch(fallback); }
+  else fallback();
+}
+function shareRef(){
+  var link=getRefLink();
+  var text='Join me on TapCash Arena! Tap, play games, watch ads and earn TAP rewards.';
+  var shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
+  try{
+    if(window.Telegram&&Telegram.WebApp&&typeof Telegram.WebApp.openTelegramLink==='function'){ Telegram.WebApp.openTelegramLink(shareUrl); return; }
+  }catch(e){}
+  window.open(shareUrl,'_blank');
 }
 function withdraw(amount){
   var needTap = amount * CONFIG.tapForOneDollar;
@@ -1116,12 +1181,7 @@ function giveReward(taskId, amount) {
   add(amount);
   alert("You have completed the task! " + amount + " taps");
 }
-try{
-  if(window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user && Telegram.WebApp.initDataUnsafe.user.id){
-    var refEl2=document.getElementById('refLink');
-    if(refEl2) refEl2.value='https://t.me/tapcash_arena_game_bot?start='+Telegram.WebApp.initDataUnsafe.user.id;
-  }
-}catch(e){}
+initReferral();
 save();
 loadQuiz();
 render();
