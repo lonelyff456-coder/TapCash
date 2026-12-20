@@ -12,6 +12,16 @@ from telebot import types
 
 TOKEN = os.environ.get("BOT_TOKEN", "")
 ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
+
+# Only ONE Render service may poll the Telegram bot. tapcash-2 is the real
+# Mini App service; the older tapcash-liq6 duplicate must not poll, or
+# Telegram returns 409 Conflict and Sent/Decline buttons can go to the
+# wrong instance (whose withdraw store is empty).
+DUPLICATE_HOSTNAMES = {"tapcash-liq6.onrender.com"}
+def should_poll_bot(hostname=None):
+    host = (hostname if hostname is not None
+            else os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")).strip().lower()
+    return host not in DUPLICATE_HOSTNAMES
 BEP20_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 _seen_withdraw_ids = set()
 _seen_lock = threading.Lock()
@@ -219,7 +229,7 @@ def run_server():
 
 threading.Thread(target=run_server, daemon=True).start()
 
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://tapcash-liq6.onrender.com")
+WEBAPP_URL = os.environ.get("WEBAPP_URL", "https://tapcash-2.onrender.com")
 # Owner's numeric Telegram ID. Set ADMIN_ID in Render > Environment.
 # The owner can get it by sending /myid to the bot. Never hard-code the bot token.
 def parse_withdraw_text(text):
@@ -386,5 +396,10 @@ def withdraw_decision(call):
     except Exception:
         pass
 
-print("TapCash Arena Bot is running...")
-bot.infinity_polling()
+if should_poll_bot():
+    print("TapCash Arena Bot is running...")
+    bot.infinity_polling()
+else:
+    print("Duplicate TapCash service: web server only, bot polling disabled "
+          "so the main tapcash-2 service owns the bot.")
+    threading.Event().wait()
