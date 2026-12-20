@@ -6,7 +6,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlparse, parse_qs
 import telebot
 from telebot import types
 
@@ -15,6 +15,64 @@ ADMIN_ID = os.environ.get("ADMIN_ID", "").strip()
 BEP20_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 _seen_withdraw_ids = set()
 _seen_lock = threading.Lock()
+# Withdrawal request store: in-memory dict + JSON file (best effort; Render disk is ephemeral).
+WITHDRAW_STORE_FILE = os.environ.get("WITHDRAW_STORE_FILE", "withdraw_requests.json")
+_withdraw_requests = {}
+_store_lock = threading.Lock()
+
+def _load_withdraw_store():
+    try:
+        with open(WITHDRAW_STORE_FILE) as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            _withdraw_requests.update(data)
+            _seen_withdraw_ids.update(data.keys())
+    except Exception:
+        pass
+
+def _save_withdraw_store():
+    try:
+        tmp = WITHDRAW_STORE_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(_withdraw_requests, f)
+        os.replace(tmp, WITHDRAW_STORE_FILE)
+    except Exception:
+        pass
+
+def store_withdraw_request(req, user):
+    with _store_lock:
+        _withdraw_requests[req["id"]] = {
+            "id": req["id"], "amount": req["amount"], "tap": req.get("tap", round(req["amount"]*5000)),
+            "network": "BEP20", "address": req["address"], "status": "Pending",
+            "userId": int(user.id), "name": getattr(user, "first_name", "Player"),
+            "username": getattr(user, "username", None)}
+        _seen_withdraw_ids.add(req["id"])
+        _save_withdraw_store()
+
+def remove_withdraw_request(req_id):
+    with _store_lock:
+        _withdraw_requests.pop(req_id, None)
+        _seen_withdraw_ids.discard(req_id)
+        _save_withdraw_store()
+
+def set_withdraw_status(req_id, status):
+    """Returns (record, changed). changed=False if already decided/unknown."""
+    with _store_lock:
+        rec = _withdraw_requests.get(req_id)
+        if not rec:
+            return None, False
+        if rec.get("status") != "Pending":
+            return rec, False
+        rec["status"] = status
+        _save_withdraw_store()
+        return rec, True
+
+def get_withdraw_status(req_id):
+    with _store_lock:
+        rec = _withdraw_requests.get(req_id)
+        return rec.get("status") if rec else None
+
+_load_withdraw_store()
 
 def verify_init_data(init_data, token):
     """Verify Telegram WebApp initData HMAC. Returns user dict or None."""
@@ -79,6 +137,14 @@ def validate_withdraw_payload(data, token=""):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/withdraw/status":
+            req_id = (parse_qs(urlparse(self.path).query).get("requestId") or [""])[0].strip()
+            status = get_withdraw_status(req_id)
+            if status is None:
+                self._json(404, {"ok": False, "error": "Request not found."})
+            else:
+                self._json(200, {"ok": True, "requestId": req_id, "status": status})
+            return
         if self.path.startswith("/reward"):
             self.send_response(200)
             self.send_header("Content-type", "application/json")
@@ -123,16 +189,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         with _seen_lock:
             if req["id"] in _seen_withdraw_ids:
-                self._json(200, {"ok": True, "requestId": req["id"], "status": "Pending", "duplicate": True})
+                self._json(200, {"ok": True, "requestId": req["id"],
+                                 "status": get_withdraw_status(req["id"]) or "Pending", "duplicate": True})
                 return
             _seen_withdraw_ids.add(req["id"])
+        store_withdraw_request(req, user)
         try:
             delivered = forward_withdraw_request(req, user)
         except Exception:
             delivered = False
         if not delivered:
-            with _seen_lock:
-                _seen_withdraw_ids.discard(req["id"])
+            remove_withdraw_request(req["id"])
             self._json(502, {"ok": False, "error": "Could not deliver request to admin. Your TAP was not deducted. Try again later."})
             return
         self._json(200, {"ok": True, "requestId": req["id"], "status": "Pending"})
@@ -186,7 +253,7 @@ def parse_withdraw_data(raw):
     return {"id": str(r["id"]), "amount": amount, "network": "BEP20", "address": address}
 
 def forward_withdraw_request(req, user):
-    """Send the request to the owner with Paid / Reject buttons.
+    """Send the request to the owner with Sent / Decline buttons.
     Returns True only if it was actually delivered to the admin chat."""
     if not ADMIN_ID:
         return False
@@ -200,12 +267,12 @@ def forward_withdraw_request(req, user):
         f"From: {user.first_name} {username}\n"
         f"Telegram ID: {user.id}\n\n"
         "Check the address and network carefully before paying. "
-        "Tap Paid only after you have actually sent the USDT."
+        "Tap Sent only after you have actually sent the USDT. Tap Decline if you will not pay this request."
     )
     markup = types.InlineKeyboardMarkup()
     markup.add(
-        types.InlineKeyboardButton("✅ Paid", callback_data=f"wd_paid:{user.id}:{req['id'][:40]}"),
-        types.InlineKeyboardButton("❌ Reject", callback_data=f"wd_reject:{user.id}:{req['id'][:40]}"),
+        types.InlineKeyboardButton("✅ Sent", callback_data=f"wd_sent:{user.id}:{req['id'][:40]}"),
+        types.InlineKeyboardButton("❌ Decline", callback_data=f"wd_decline:{user.id}:{req['id'][:40]}"),
     )
     bot.send_message(int(ADMIN_ID), text, reply_markup=markup)
     return True
@@ -215,14 +282,18 @@ def handle_withdraw_request(req, message):
         bot.reply_to(message, "⚠️ I could not read that withdrawal request. "
                                "Please copy it again from the game and paste the full text here.")
         return
+    if req["id"] not in _seen_withdraw_ids:
+        store_withdraw_request(req, message.from_user)
     try:
         delivered = forward_withdraw_request(req, message.from_user)
     except Exception:
         delivered = False
+    if not delivered:
+        remove_withdraw_request(req["id"])
     if delivered:
         bot.reply_to(message, f"✅ Withdrawal request {req['id']} received and sent to the admin.\n"
                                f"Amount: ${req['amount']:.2f} USDT (BEP20)\n"
-                               "Status: Pending — you will get a message here when it is paid.")
+                               "Status: Pending — you will get a message here when it is sent or declined.")
     else:
         bot.reply_to(message, "⚠️ The admin receiving account is not set up yet, so your request "
                                "has NOT been delivered. Please keep your request text safe and try again later.")
@@ -281,25 +352,30 @@ def web_app_data(message):
 def pasted_withdraw_request(message):
     handle_withdraw_request(parse_withdraw_text(message.text), message)
 
-@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_paid:", "wd_reject:")))
+@bot.callback_query_handler(func=lambda c: c.data.startswith(("wd_sent:", "wd_decline:", "wd_paid:", "wd_reject:")))
 def withdraw_decision(call):
     if not ADMIN_ID or str(call.from_user.id) != ADMIN_ID:
         bot.answer_callback_query(call.id, "Only the admin can do this.")
         return
     action, user_id, req_id = call.data.split(":", 2)
-    paid = action == "wd_paid"
+    sent = action in ("wd_sent", "wd_paid")
+    status = "Sent" if sent else "Declined"
+    rec, changed = set_withdraw_status(req_id, status)
+    if rec is not None and not changed:
+        bot.answer_callback_query(call.id, f"Already {rec.get('status')}.")
+        return
     try:
         bot.send_message(int(user_id),
-                         (f"🎉 Your TapCash withdrawal {req_id} has been PAID. "
-                          "Please check your USDT wallet (BEP20).") if paid else
-                         (f"❌ Your TapCash withdrawal {req_id} was rejected by the admin. "
-                          "Please contact the admin if you think this is a mistake."))
+                         (f"🎉 Your TapCash withdrawal {req_id} has been SENT. "
+                          "Please check your USDT wallet (BEP20).") if sent else
+                         (f"❌ Your TapCash withdrawal {req_id} was DECLINED by the admin. "
+                          "Your TAP will be refunded in the app."))
     except Exception:
         pass
-    bot.answer_callback_query(call.id, "Done")
+    bot.answer_callback_query(call.id, f"Marked {status}")
     try:
-        bot.edit_message_text(call.message.text + ("\n\n✅ Marked PAID by admin." if paid
-                                                   else "\n\n❌ Rejected by admin."),
+        bot.edit_message_text(call.message.text + (f"\n\n✅ Marked SENT by admin." if sent
+                                                   else "\n\n❌ Declined by admin."),
                               call.message.chat.id, call.message.message_id)
     except Exception:
         pass
