@@ -4,6 +4,7 @@ import json
 import os
 import re
 import threading
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlparse, parse_qs
@@ -55,7 +56,7 @@ def store_withdraw_request(req, user):
             "id": req["id"], "amount": req["amount"], "tap": req.get("tap", round(req["amount"]*5000)),
             "network": "BEP20", "address": req["address"], "status": "Pending",
             "userId": int(user.id), "name": getattr(user, "first_name", "Player"),
-            "username": getattr(user, "username", None)}
+            "username": getattr(user, "username", None), "date": _today_lagos()}
         _seen_withdraw_ids.add(req["id"])
         _save_withdraw_store()
 
@@ -81,6 +82,39 @@ def get_withdraw_status(req_id):
     with _store_lock:
         rec = _withdraw_requests.get(req_id)
         return rec.get("status") if rec else None
+
+def _today_lagos():
+    return datetime.now(timezone(timedelta(hours=1))).date().isoformat()
+
+def daily_limit_for(user_id, verified=True):
+    # TEMPORARY admin test limit $9; players $3. Remove admin branch after testing.
+    return 9.00 if (verified and str(user_id) == "8965237944") else 3.00
+
+def daily_withdraw_total(user_id, today=None):
+    today = today or _today_lagos()
+    total = 0.0
+    with _store_lock:
+        for rec in _withdraw_requests.values():
+            if str(rec.get("userId")) != str(user_id):
+                continue
+            if rec.get("status") == "Declined":
+                continue
+            # Records before date tracking count as today (safe side).
+            if rec.get("date", today) != today:
+                continue
+            try:
+                total += float(rec.get("amount", 0))
+            except Exception:
+                pass
+    return round(total, 2)
+
+def daily_limit_error(user_id, amount, verified=True):
+    limit = daily_limit_for(user_id, verified)
+    used = daily_withdraw_total(user_id)
+    if round(used + amount, 2) > limit:
+        return (f"Daily withdrawal limit is ${limit:.2f}. "
+                f"You have already requested ${used:.2f} today.")
+    return None
 
 _load_withdraw_store()
 
@@ -135,17 +169,11 @@ def validate_withdraw_payload(data, token=""):
                                first_name=verified.get("first_name", "Player"),
                                username=verified.get("username"))
     else:
-        try:
-            uid = int(data.get("telegramUserId"))
-        except Exception:
-            return None, None, "Open TapCash inside Telegram to withdraw."
-        user = SimpleNamespace(id=uid,
-                               first_name=str(data.get("telegramName", "Player"))[:64] or "Player",
-                               username=(str(data.get("telegramUsername", "")).strip().lstrip("@")[:64] or None))
+        return None, None, "Open TapCash inside Telegram to withdraw."
     # TEMPORARY admin-only daily withdraw limit $9 for testing; everyone else $3.
     # Only a Telegram-verified admin identity gets $9 (payload id alone is spoofable).
     # Remove after testing (back to $3.00 max for everyone).
-    max_amount = 9.00 if (identity_verified and str(user.id) == "8965237944") else 3.00
+    max_amount = daily_limit_for(user.id, identity_verified)
     if amount < 0.50 or amount > max_amount:
         return None, None, f"Amount must be between $0.50 and ${max_amount:.2f}."
     req = {"id": req_id, "amount": amount, "tap": tap, "network": "BEP20", "address": wallet}
@@ -209,6 +237,12 @@ class Handler(BaseHTTPRequestHandler):
                                  "status": get_withdraw_status(req["id"]) or "Pending", "duplicate": True})
                 return
             _seen_withdraw_ids.add(req["id"])
+        limit_error = daily_limit_error(user.id, req["amount"], verified=True)
+        if limit_error:
+            with _seen_lock:
+                _seen_withdraw_ids.discard(req["id"])
+            self._json(400, {"ok": False, "error": limit_error})
+            return
         store_withdraw_request(req, user)
         try:
             delivered = forward_withdraw_request(req, user)
@@ -216,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
             delivered = False
         if not delivered:
             remove_withdraw_request(req["id"])
-            self._json(502, {"ok": False, "error": "Could not deliver request to admin. Your TAP was not deducted. Try again later."})
+            self._json(502, {"ok": False, "error": "Could not submit your withdrawal. Your TAP was not deducted. Try again later."})
             return
         self._json(200, {"ok": True, "requestId": req["id"], "status": "Pending"})
 
@@ -299,6 +333,10 @@ def handle_withdraw_request(req, message):
                                "Please copy it again from the game and paste the full text here.")
         return
     if req["id"] not in _seen_withdraw_ids:
+        limit_error = daily_limit_error(message.from_user.id, req["amount"], verified=True)
+        if limit_error:
+            bot.reply_to(message, "⚠️ " + limit_error)
+            return
         store_withdraw_request(req, message.from_user)
     try:
         delivered = forward_withdraw_request(req, message.from_user)
@@ -307,12 +345,13 @@ def handle_withdraw_request(req, message):
     if not delivered:
         remove_withdraw_request(req["id"])
     if delivered:
-        bot.reply_to(message, f"✅ Withdrawal request {req['id']} received and sent to the admin.\n"
+        bot.reply_to(message, f"✅ Withdrawal Pending\n"
+                               f"Request ID: {req['id']}\n"
                                f"Amount: ${req['amount']:.2f} USDT (BEP20)\n"
-                               "Status: Pending — you will get a message here when it is sent or declined.")
+                               "Check your withdrawal history in the app for updates.")
     else:
-        bot.reply_to(message, "⚠️ The admin receiving account is not set up yet, so your request "
-                               "has NOT been delivered. Please keep your request text safe and try again later.")
+        bot.reply_to(message, "⚠️ Your withdrawal could not be submitted yet. "
+                               "Please keep your request text safe and try again later.")
 
 bot = telebot.TeleBot(TOKEN)
 
