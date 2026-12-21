@@ -204,6 +204,26 @@ def validate_channel_check_payload(data, token=""):
                            first_name=verified.get("first_name", "Player"),
                            username=verified.get("username")), None
 
+def validate_admin_reset_payload(data, token="", admin_id=None):
+    """Validate /api/admin-reset-check JSON. Returns (reset, error).
+
+    reset is True only when HMAC-verified Telegram initData proves the
+    caller is the ADMIN_ID account. A verified non-admin gets
+    (False, None) so the app silently does nothing; missing/forged
+    initData gets (False, error). The admin ID itself is never returned."""
+    if not isinstance(data, dict):
+        return False, "Invalid request."
+    init_data = str(data.get("initData", "") or "")
+    if not init_data:
+        return False, "Open TapCash inside Telegram."
+    verified = verify_init_data(init_data, token)
+    if not verified or not verified.get("id"):
+        return False, "Telegram verification failed."
+    admin = (ADMIN_ID if admin_id is None else str(admin_id)).strip()
+    if not admin:
+        return False, None
+    return str(verified["id"]) == admin, None
+
 def validate_withdraw_payload(data, token=""):
     """Validate /api/withdraw JSON. Returns (req, user, error)."""
     if not isinstance(data, dict):
@@ -283,7 +303,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path not in ("/api/withdraw", "/api/check-channel"):
+        if path not in ("/api/withdraw", "/api/check-channel",
+                        "/api/admin-reset-check"):
             self._json(404, {"ok": False, "error": "Not found."})
             return
         try:
@@ -305,6 +326,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._json(200, {"ok": True, "joined": joined,
                              "channel": TELEGRAM_CHANNEL})
+            return
+        if path == "/api/admin-reset-check":
+            reset, error = validate_admin_reset_payload(data, TOKEN)
+            if error:
+                self._json(400, {"ok": False, "reset": False, "error": error})
+                return
+            self._json(200, {"ok": True, "reset": reset})
             return
         req, user, error = validate_withdraw_payload(data, TOKEN)
         if error:

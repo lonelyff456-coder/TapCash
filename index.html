@@ -1538,6 +1538,36 @@ function giveReward(taskId, amount) {
   add(amount);
   alert("You have completed the task! " + amount + " taps");
 }
+// One-time admin demo reset: the server verifies Telegram initData and
+// confirms this is the admin account before anything is cleared, so no
+// player's balance/history is ever touched.
+function maybeAdminDemoReset(){
+  try{ if(localStorage.getItem('admin_demo_reset_v1')==='1') return; }catch(e){ return; }
+  var initData='';
+  try{ initData=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||''; }catch(e){}
+  if(!initData) return;
+  fetch('/api/admin-reset-check',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({initData:initData})})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d||d.ok!==true||d.reset!==true) return;
+      try{ if(localStorage.getItem('admin_demo_reset_v1')==='1') return; }catch(e){ return; }
+      bal=0;
+      withdrawnToday=0;
+      firstWithdrawDone=false;
+      try{
+        localStorage.removeItem('withdraw_requests');
+        localStorage.removeItem('first_withdraw_done');
+        localStorage.setItem('withdrawn_today','0');
+        localStorage.setItem('withdrawn_date',today);
+        localStorage.setItem('admin_demo_reset_v1','1');
+      }catch(e){}
+      save();
+      alert('✅ Demo balance reset\n\nYour admin test balance has been reset to 0 TAP and your withdrawal history cleared. Players were not affected.');
+    })
+    .catch(function(){});
+}
+maybeAdminDemoReset();
 initReferral();
 save();
 loadQuiz();
