@@ -112,8 +112,7 @@ def _today_lagos():
     return datetime.now(timezone(timedelta(hours=1))).date().isoformat()
 
 def daily_limit_for(user_id, verified=True):
-    # TEMPORARY admin test limit $9; players $3. Remove admin branch after testing.
-    return 9.00 if (verified and str(user_id) == "8965237944") else 3.00
+    return 3.00
 
 def daily_withdraw_total(user_id, today=None):
     today = today or _today_lagos()
@@ -239,9 +238,6 @@ def validate_withdraw_payload(data, token=""):
                                username=verified.get("username"))
     else:
         return None, None, "Open TapCash inside Telegram to withdraw."
-    # TEMPORARY admin-only daily withdraw limit $9 for testing; everyone else $3.
-    # Only a Telegram-verified admin identity gets $9 (payload id alone is spoofable).
-    # Remove after testing (back to $3.00 max for everyone).
     max_amount = daily_limit_for(user.id, identity_verified)
     if amount < 0.50 or amount > max_amount:
         return None, None, f"Amount must be between $0.50 and ${max_amount:.2f}."
