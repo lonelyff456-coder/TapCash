@@ -1194,7 +1194,7 @@ function getRefCode(){
   }
   return code;
 }
-function getRefLink(){ return 'https://t.me/tapcash_arena_game_bot/tapcash?startapp=ref_'+encodeURIComponent(getRefCode()); }
+function getRefLink(){ return 'https://t.me/tapcash_arena_game_bot?start=ref_'+encodeURIComponent(getRefCode()); }
 function captureReferral(){
   try{
     if(localStorage.getItem('invited_by')) return;
@@ -1215,7 +1215,7 @@ function initReferral(){
 }
 function copyRef(){
   var input=document.getElementById('refLink'); if(!input) return;
-  if(!input.value||input.value.indexOf('startapp=ref_')<0) input.value=getRefLink();
+  if(!input.value||input.value.indexOf('?start=ref_')<0) input.value=getRefLink();
   var done=function(){ alert('Invite link copied! Send it to your friends.'); };
   var fallback=function(){ input.focus(); input.select(); try{input.setSelectionRange(0,input.value.length);}catch(e){} try{document.execCommand('copy');}catch(e){} done(); };
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(input.value).then(done).catch(fallback); }

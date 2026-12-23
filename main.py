@@ -464,10 +464,28 @@ def handle_withdraw_request(req, message):
 
 bot = telebot.TeleBot(TOKEN)
 
-def main_menu():
+def parse_ref_code(text, user_id=None):
+    """Extract a valid referral code from a /start payload, e.g. '/start ref_123'.
+    Returns the code, or None for missing/invalid/self-referral payloads."""
+    parts = (text or "").split()
+    if len(parts) < 2:
+        return None
+    m = re.match(r"^ref_([A-Za-z0-9]{3,32})$", parts[1])
+    if not m:
+        return None
+    code = m.group(1)
+    if user_id is not None and code == str(user_id):
+        return None
+    return code
+
+def main_menu(ref_code=None):
+    webapp_url = WEBAPP_URL
+    if ref_code:
+        sep = "&" if "?" in webapp_url else "?"
+        webapp_url = f"{webapp_url}{sep}startapp=ref_{ref_code}"
     markup = types.InlineKeyboardMarkup()
     markup.add(
-        types.InlineKeyboardButton("▶️ PLAY TAPCASH ARENA", web_app=types.WebAppInfo(url=WEBAPP_URL))
+        types.InlineKeyboardButton("▶️ PLAY TAPCASH ARENA", web_app=types.WebAppInfo(url=webapp_url))
     )
     markup.add(
         types.InlineKeyboardButton("✈️ Join Telegram Channel", url=TELEGRAM_CHANNEL_URL),
@@ -494,7 +512,8 @@ def start_text(name):
 @bot.message_handler(commands=['start'])
 def start(message):
     name = message.from_user.first_name or "Player"
-    bot.send_message(message.chat.id, start_text(name), reply_markup=main_menu())
+    ref_code = parse_ref_code(message.text, message.from_user.id)
+    bot.send_message(message.chat.id, start_text(name), reply_markup=main_menu(ref_code))
 
 @bot.message_handler(commands=['privacy'])
 def privacy(message):
