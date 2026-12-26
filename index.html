@@ -4,76 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TapCash Arena</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://w.tads.me/widget.js" data-app="app_3fLGwpEwph6OpkrB"></script>
+<script src='//libtl.com/sdk.js' data-zone='12265858' data-sdk='show_12265858'></script>
+<script src="https://ad.gigapub.tech/script?id=9308"></script>
 <script>
-/* Loading fix: never let a slow external script keep Telegram's blank
-   placeholder up. The game HTML paints first; Telegram ready() fires the
-   moment its script arrives, then referral/admin checks re-run with
-   initData available.
-   Play Arena blank fix: if telegram.org itself hangs or is blocked on a
-   player's network, that script never arrives, ready() is never called
-   and Telegram keeps its blank placeholder up forever even though the
-   game already painted behind it. So also send web_app_ready /
-   web_app_expand directly to the Telegram client (the same events the
-   official script sends) as soon as the page is parsed, with retries.
-   This needs no external script and changes nothing else. */
-window.__tcSendReady=function(){
-  /* Exact official telegram-web-app.js payload: ready()/expand() call
-     postEvent(eventType) with eventData defaulting to '', so the native
-     bridge receives postEvent(eventType, JSON.stringify('')) and the
-     iframe/external channels receive eventData:''. Passing {} or no
-     second argument is rejected/ignored by the Android bridge
-     postEvent(String,String), which kept the placeholder up. */
-  ['web_app_ready','web_app_expand'].forEach(function(ev){
-    try{
-      if(window.TelegramWebviewProxy&&typeof TelegramWebviewProxy.postEvent==='function'){
-        TelegramWebviewProxy.postEvent(ev,JSON.stringify(''));
-      }
-    }catch(e){}
-    try{
-      if(window.parent&&window.parent!==window){
-        window.parent.postMessage(JSON.stringify({eventType:ev,eventData:''}),'*');
-      }
-    }catch(e){}
-    try{
-      if(window.external&&typeof window.external.notify==='function'){
-        window.external.notify(JSON.stringify({eventType:ev,eventData:''}));
-      }
-    }catch(e){}
-  });
-};
-/* Ads restore: ad SDKs (TADS/Monetag/GigaPub) originally loaded AFTER
-   telegram-web-app.js (blocking Telegram, then defer ads, in order).
-   Making all four async let an ad SDK execute before Telegram.WebApp
-   existed, so it could fail init and never show ads. Load ads only
-   once Telegram is ready, in original order, with a fallback timer
-   so a hung telegram.org still lets ads load. Paint is not blocked. */
-window.__tcAdsLoaded=false;
-window.__tcLoadAds=function(){
-  if(window.__tcAdsLoaded) return;
-  window.__tcAdsLoaded=true;
-  var ads=[
-    {src:'https://w.tads.me/widget.js',attrs:{'data-app':'app_3fLGwpEwph6OpkrB'}},
-    {src:'//libtl.com/sdk.js',attrs:{'data-zone':'12265858','data-sdk':'show_12265858'}},
-    {src:'https://ad.gigapub.tech/script?id=9308',attrs:{}}
-  ];
-  ads.forEach(function(a){
-    var sc=document.createElement('script');
-    sc.async=false; /* preserve original TADS -> Monetag -> GigaPub order */
-    sc.src=a.src;
-    Object.keys(a.attrs).forEach(function(k){ sc.setAttribute(k,a.attrs[k]); });
-    document.head.appendChild(sc);
-  });
-};
-window.__tcTgReady=function(){
-  try{ if(window.Telegram&&Telegram.WebApp){ Telegram.WebApp.ready(); Telegram.WebApp.expand(); } }catch(e){}
-  window.__tcSendReady();
-  window.__tcLoadAds();
-  try{ if(typeof window.__tcOnTg==='function') window.__tcOnTg(); }catch(e){}
-};
-setTimeout(window.__tcLoadAds,4000);
 /* initData fallback: Telegram passes tgWebAppData in the URL hash, so the
-   gate can still verify membership (server checks the HMAC) even when
-   the telegram.org script never loaded. */
+   gate can still verify membership (server checks the HMAC) even if
+   Telegram.WebApp.initData is empty. Defined after the ad SDKs load,
+   exactly as before, so it cannot affect ad initialization. */
 window.__tcInitData=function(){
   try{
     var d=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||'';
@@ -84,16 +23,7 @@ window.__tcInitData=function(){
   }catch(e){}
   return '';
 };
-window.__tcSendReady();
-if(document.readyState==='loading'){
-  document.addEventListener('DOMContentLoaded',window.__tcSendReady);
-}
-setTimeout(window.__tcSendReady,300);
-setTimeout(window.__tcSendReady,1200);
-setTimeout(window.__tcSendReady,3500);
 </script>
-<script async src="https://telegram.org/js/telegram-web-app.js" onload="window.__tcTgReady()"></script>
-<!-- Ad SDKs are injected by __tcLoadAds() after Telegram loads (see above) -->
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#0a0a0a;color:#fff;padding-bottom:80px}
@@ -1657,10 +1587,6 @@ function maybeAdminDemoReset(){
 }
 maybeAdminDemoReset();
 initReferral();
-/* If the Telegram script arrived after this code ran, re-run the two
-   initData-dependent checks once it loads (see __tcTgReady in <head>). */
-window.__tcOnTg=function(){ try{ maybeAdminDemoReset(); }catch(e){} try{ initReferral(); }catch(e){} };
-if(window.Telegram&&window.Telegram.WebApp) window.__tcTgReady();
 save();
 loadQuiz();
 render();
