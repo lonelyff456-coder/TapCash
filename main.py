@@ -6,7 +6,7 @@ import os
 import re
 import threading
 from datetime import datetime, timedelta, timezone
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler,  ThreadingHTTPServer
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlparse, parse_qs
 import telebot
@@ -265,10 +265,12 @@ def validate_withdraw_payload(data, token=""):
     return req, user, None
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30
     def do_GET(self):
         if self.path.split("?")[0] == "/api/withdraw/status":
             req_id = (parse_qs(urlparse(self.path).query).get("requestId") or [""])[0].strip()
             status = get_withdraw_status(req_id)
+        
             if status is None:
                 self._json(404, {"ok": False, "error": "Request not found."})
             else:
@@ -276,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path.startswith("/reward"):
             self.send_response(200)
-            self.send_header("Content-type", "application/json")
+            self.send_header("Content-type", "application/json"); self.send_header("Content-Length", "12")
             self.end_headers()
             self.wfile.write(b'{"ok": true}')
             print("Reward for:", self.path)
@@ -285,18 +287,15 @@ class Handler(BaseHTTPRequestHandler):
             with open("index.html", "rb") as f:
                 content = f.read()
             self.send_response(200)
-            self.send_header("Content-type", "text/html")
+            self.send_header("Content-type", "text/html"); self.send_header("Content-Length", str(len(content)))
             self.end_headers()
             self.wfile.write(content)
         except:
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b"TapCash Bot is running!")
+            self.send_response(200); self.send_header("Content-Length", "23"); self.end_headers(); self.wfile.write(b"TapCash Bot is running!")
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
-        self.send_header("Content-type", "application/json")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-type", "application/json"); self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -366,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def run_server():
     port = int(os.environ.get("PORT", 10000))
-    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler); server.daemon_threads = True; server.serve_forever()
 
 threading.Thread(target=run_server, daemon=True).start()
 
