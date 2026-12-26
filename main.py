@@ -1,4 +1,3 @@
-import gzip
 import hashlib
 import hmac
 import html
@@ -7,7 +6,7 @@ import os
 import re
 import threading
 from datetime import datetime, timedelta, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from types import SimpleNamespace
 from urllib.parse import parse_qsl, urlparse, parse_qs
 import telebot
@@ -265,51 +264,8 @@ def validate_withdraw_payload(data, token=""):
     req = {"id": req_id, "amount": amount, "tap": tap, "network": "BEP20", "address": wallet}
     return req, user, None
 
-_index_cache = {"mtime": None, "raw": b"", "gz": b""}
-def _index_bytes():
-    # Serve from memory, pre-gzipped: 111KB page -> ~31KB on slow mobile
-    # networks. Reloads automatically if index.html changes on disk.
-    mtime = os.path.getmtime("index.html")
-    if _index_cache["mtime"] != mtime:
-        with open("index.html", "rb") as f:
-            raw = f.read()
-        _index_cache.update(mtime=mtime, raw=raw, gz=gzip.compress(raw, 6))
-    return _index_cache["raw"], _index_cache["gz"]
-
 class Handler(BaseHTTPRequestHandler):
-    timeout = 30
-    protocol_version = "HTTP/1.1"
-    disable_nagle_algorithm = True
-    def do_HEAD(self):
-        # Health checks: headers only, no body, never 501.
-        try:
-            raw, gz = _index_bytes()
-            use_gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
-            content = gz if use_gz else raw
-            self.send_response(200)
-            self.send_header("Content-type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            if use_gz:
-                self.send_header("Content-Encoding", "gzip")
-                self.send_header("Vary", "Accept-Encoding")
-            self.send_header("Cache-Control",
-                             "no-store, no-cache, must-revalidate, max-age=0")
-            self.end_headers()
-        except Exception:
-            self.send_response(200)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-
     def do_GET(self):
-        if self.path.split("?")[0] in ("/healthz", "/health"):
-            body = b"TapCash ok"
-            self.send_response(200)
-            self.send_header("Content-type", "text/plain; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
         if self.path.split("?")[0] == "/api/withdraw/status":
             req_id = (parse_qs(urlparse(self.path).query).get("requestId") or [""])[0].strip()
             status = get_withdraw_status(req_id)
@@ -319,37 +275,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "requestId": req_id, "status": status})
             return
         if self.path.startswith("/reward"):
-            body = b'{"ok": true}'
             self.send_response(200)
             self.send_header("Content-type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(b'{"ok": true}')
             print("Reward for:", self.path)
             return
         try:
-            raw, gz = _index_bytes()
-            use_gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
-            content = gz if use_gz else raw
+            with open("index.html", "rb") as f:
+                content = f.read()
             self.send_response(200)
-            self.send_header("Content-type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(content)))
-            if use_gz:
-                self.send_header("Content-Encoding", "gzip")
-                self.send_header("Vary", "Accept-Encoding")
-            # Never let Telegram's webview serve a stale index.html after
-            # a loading fix: no-cache alone still allows storing.
-            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-            self.send_header("Pragma", "no-cache")
-            self.send_header("Expires", "0")
+            self.send_header("Content-type", "text/html")
             self.end_headers()
             self.wfile.write(content)
         except:
-            body = b"TapCash Bot is running!"
             self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(b"TapCash Bot is running!")
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
@@ -422,22 +364,9 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-class _Server(ThreadingHTTPServer):
-    daemon_threads = True
-    request_queue_size = 128
-
 def run_server():
     port = int(os.environ.get("PORT", 10000))
-    # Warm the gzipped index cache before accepting traffic so the very
-    # first player after a restart/spin-up gets a fast first response.
-    try:
-        _index_bytes()
-    except Exception:
-        pass
-    # Threaded: one slow/hung phone connection must never block every
-    # other player on a blank loading screen (single-threaded HTTPServer did).
-    server = _Server(("0.0.0.0", port), Handler)
-    server.serve_forever()
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 threading.Thread(target=run_server, daemon=True).start()
 
